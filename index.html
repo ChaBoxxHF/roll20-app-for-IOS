@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="theme-color" content="#991b1b">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="application-name" content="VTT Vault">
+    <title>VTT Vault — Feuille de Personnage Roll20 D&D 5e</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --r20-red: #991b1b;
+            --r20-red-dark: #7f1d1d;
+            --r20-paper: #faf9f6;
+            --r20-card: #ffffff;
+            --r20-ink: #18181b;
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #141417; color: #18181b; }
+        .font-fantasy { font-family: 'Cinzel', Georgia, serif; }
+        .r20-sheet {
+            background-color: var(--r20-paper);
+            background-image: radial-gradient(#e4e4e7 0.75px, transparent 0.75px);
+            background-size: 16px 16px;
+            color: var(--r20-ink);
+            border: 2px solid #27272a;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+        }
+        .r20-box {
+            background: var(--r20-card);
+            border: 1.5px solid #3f3f46;
+            border-radius: 8px;
+            position: relative;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+        }
+        .r20-box-title {
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #3f3f46;
+            text-align: center;
+            border-top: 1px solid #d4d4d8;
+            padding-top: 3px;
+            margin-top: 4px;
+        }
+        .r20-ability-card {
+            background: #ffffff;
+            border: 1.5px solid #27272a;
+            border-radius: 10px;
+            padding: 6px 4px 12px 4px;
+            text-align: center;
+            position: relative;
+            transition: transform 0.12s ease, border-color 0.15s ease;
+        }
+        .r20-ability-card:hover { border-color: var(--r20-red); }
+        .r20-ability-oval {
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ffffff;
+            border: 1.5px solid #27272a;
+            border-radius: 999px;
+            width: 44px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.78rem;
+        }
+        .r20-shield {
+            background: #ffffff;
+            border: 2px solid #27272a;
+            border-radius: 12px 12px 26px 26px;
+        }
+        .r20-input {
+            background: transparent;
+            border-bottom: 1px dashed transparent;
+            transition: all 0.15s ease;
+            color: #18181b;
+        }
+        .edit-mode .r20-input, .r20-input:focus {
+            background: #fef2f2;
+            border-bottom: 1px dashed #991b1b;
+            outline: none;
+            border-radius: 3px;
+        }
+        .r20-sheet:not(.edit-mode) .r20-input {
+            pointer-events: none;
+            border-bottom-color: transparent;
+            background: transparent;
+        }
+        .r20-tab-active { background-color: #991b1b; color: #ffffff; border-color: #7f1d1d; }
+        .r20-tab-inactive { background-color: #e4e4e7; color: #27272a; border-color: #a1a1aa; }
+        .r20-tab-inactive:hover { background-color: #d4d4d8; }
+        .rollable-btn { cursor: pointer; transition: color 0.12s ease, transform 0.1s ease; background: transparent; border: none; }
+        .rollable-btn:hover { color: #991b1b; }
+        .roll-mode-pill[aria-pressed="true"] { background-color: #991b1b; color: #ffffff; border-color: #f87171; }
+        @media (max-width: 1023px) {
+            body { padding-bottom: 76px; }
+            .r20-sheet { border-radius: 14px; border-width: 1px; }
+            .r20-input { font-size: 16px !important; }
+            .mobile-section-hidden { display: none !important; }
+        }
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: #27272a; }
+        ::-webkit-scrollbar-thumb { background: #52525b; border-radius: 4px; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #ffffff !important; padding-bottom: 0 !important; }
+            .r20-sheet { box-shadow: none !important; border: none !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-zinc-950 text-zinc-100">
+
+    <header class="no-print bg-zinc-900 border-b border-zinc-800 text-zinc-100 sticky top-0 z-40 shadow-lg">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-lg bg-red-800 border border-red-600 flex items-center justify-center shadow-inner shrink-0">
+                    <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+                        <line x1="12" y1="22" x2="12" y2="12"></line>
+                        <polyline points="21 7 12 12 3 7"></polyline>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-fantasy font-bold text-base sm:text-lg tracking-wide text-white">VTT Vault</span>
+                        <span class="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-900/80 text-red-200 border border-red-700/60 font-semibold">Roll20 D&amp;D 5e</span>
+                    </div>
+                    <p class="text-[11px] text-zinc-400 hidden sm:block">Feuille interactive, progression AideDD auto &amp; import Roll20</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <select id="saved-chars-select" onchange="switchSavedCharacter(this.value)" title="Personnages enregistrés"
+                    class="bg-zinc-800 border border-zinc-700 text-zinc-100 text-xs rounded-lg px-2 py-2 focus:outline-none focus:border-red-500 max-w-[135px] sm:max-w-[220px]">
+                    <option value="">Mes personnages (0)</option>
+                </select>
+
+                <label for="pdf-file-input"
+                    class="cursor-pointer inline-flex items-center gap-1.5 bg-red-700 hover:bg-red-600 active:scale-95 text-white text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-lg shadow transition">
+                    <span>Importer</span>
+                </label>
+                <input id="pdf-file-input" type="file" accept=".pdf,.json,.txt" class="hidden" onchange="handleFileSelect(event)">
+
+                <button type="button" onclick="toggleImportDrawer()"
+                    class="inline-flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium px-2.5 py-2 rounded-lg transition">
+                    <span>Coller / Aide</span>
+                </button>
+
+                <button type="button" id="edit-mode-btn" onclick="toggleEditMode()"
+                    class="inline-flex items-center gap-1 bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/40 text-xs font-semibold px-2.5 py-2 rounded-lg transition">
+                    <span id="edit-mode-label" class="hidden sm:inline">Mode Édition : ON</span>
+                    <span id="edit-mode-label-mobile" class="sm:hidden">Édit</span>
+                </button>
+
+                <button type="button" onclick="toggleMobileMenu()" aria-label="Menu actions"
+                    class="lg:hidden inline-flex items-center justify-center bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-bold px-2.5 py-2 rounded-lg">
+                    ⋮
+                </button>
+
+                <button type="button" onclick="loadDemoCharacter()" class="hidden lg:inline-flex bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium px-2.5 py-2 rounded-lg transition">Démo 1 (Zurvek)</button>
+                <button type="button" onclick="loadDemoCasterCharacter()" class="hidden lg:inline-flex bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium px-2.5 py-2 rounded-lg transition">Démo 2 (Esy)</button>
+                <button type="button" onclick="loadDemoMaelorCharacter()" class="hidden lg:inline-flex bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium px-2.5 py-2 rounded-lg transition">Démo 3 (Maelor)</button>
+                <button type="button" onclick="createBlankCharacter()" class="hidden lg:inline-flex bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium px-2.5 py-2 rounded-lg transition">+ Vierge</button>
+                <button type="button" onclick="exportCurrentJson()" class="hidden lg:inline-flex bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium px-2.5 py-2 rounded-lg transition">JSON</button>
+                <button type="button" onclick="window.print()" class="hidden lg:inline-flex bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium px-2.5 py-2 rounded-lg transition">Imprimer</button>
+                <span id="save-status-badge" class="text-[11px] text-emerald-400 font-medium hidden xl:inline">Sauvegardé ✓</span>
+            </div>
+        </div>
+
+        <div id="mobile-actions-menu" class="hidden lg:hidden bg-zinc-900 border-t border-zinc-800 px-3 py-2.5">
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <button type="button" onclick="loadDemoCharacter(); toggleMobileMenu();" class="bg-zinc-800 text-zinc-100 py-2 px-3 rounded-lg border border-zinc-700 font-medium text-left">⚔️ Démo 1 : Zurvek</button>
+                <button type="button" onclick="loadDemoCasterCharacter(); toggleMobileMenu();" class="bg-zinc-800 text-zinc-100 py-2 px-3 rounded-lg border border-zinc-700 font-medium text-left">🔮 Démo 2 : Esy</button>
+                <button type="button" onclick="loadDemoMaelorCharacter(); toggleMobileMenu();" class="bg-zinc-800 text-zinc-100 py-2 px-3 rounded-lg border border-zinc-700 font-medium text-left">🏹 Démo 3 : Maelor</button>
+                <button type="button" onclick="createBlankCharacter(); toggleMobileMenu();" class="bg-zinc-800 text-zinc-100 py-2 px-3 rounded-lg border border-zinc-700 font-medium text-left">📄 Nouvelle fiche vierge</button>
+                <button type="button" onclick="exportCurrentJson(); toggleMobileMenu();" class="bg-zinc-800 text-zinc-100 py-2 px-3 rounded-lg border border-zinc-700 font-medium text-left">💾 Exporter en JSON</button>
+                <button type="button" onclick="takeShortRest(); toggleMobileMenu();" class="bg-zinc-800 text-amber-300 py-2 px-3 rounded-lg border border-zinc-700 font-medium text-left">☕ Repos Court</button>
+                <button type="button" onclick="takeLongRest(); toggleMobileMenu();" class="col-span-2 bg-red-900/60 text-red-100 py-2 px-3 rounded-lg border border-red-800 font-medium text-left">🏕️ Repos Long</button>
+            </div>
+        </div>
+
+        <div id="import-drawer" class="hidden bg-zinc-950 border-t border-zinc-800 px-4 py-4">
+            <div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div id="drop-zone"
+                    ondragover="event.preventDefault(); this.classList.add('border-red-500','bg-zinc-900');"
+                    ondragleave="this.classList.remove('border-red-500','bg-zinc-900');"
+                    ondrop="handleFileDrop(event)"
+                    class="border-2 border-dashed border-zinc-700 rounded-xl p-5 flex flex-col items-center justify-center text-center transition">
+                    <p class="text-sm font-semibold text-zinc-100">Glissez votre fichier PDF, JSON ou TXT ici</p>
+                    <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+                        <label for="pdf-file-input" class="cursor-pointer bg-red-700 hover:bg-red-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Choisir un fichier</label>
+                        <button type="button" onclick="loadDemoCharacter()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs px-3 py-1.5 rounded-lg border border-zinc-700">Zurvek</button>
+                        <button type="button" onclick="loadDemoCasterCharacter()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs px-3 py-1.5 rounded-lg border border-zinc-700">Esy</button>
+                        <button type="button" onclick="loadDemoMaelorCharacter()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs px-3 py-1.5 rounded-lg border border-zinc-700">Maelor</button>
+                    </div>
+                    <p id="pdf-loading-status" class="text-xs text-amber-400 mt-2 hidden"></p>
+                    <p id="import-error-msg" class="text-xs text-red-400 mt-2 hidden"></p>
+                </div>
+
+                <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex flex-col">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-semibold text-zinc-200">Coller texte Roll20 / AideDD / PDF ou JSON :</span>
+                        <button type="button" onclick="toggleImportDrawer()" class="text-xs text-zinc-400 hover:text-white">Fermer ✕</button>
+                    </div>
+                    <textarea id="paste-import-area" rows="4" placeholder="Collez ici le texte copié depuis votre fiche Roll20 ou PDF, ou un JSON..."
+                        class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs text-zinc-200 focus:outline-none focus:border-red-500"></textarea>
+                    <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        <span id="pdf-extract-summary" class="text-[11px] text-emerald-400"></span>
+                        <button type="button" onclick="importFromTextarea()" class="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Analyser &amp; Charger</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-2 sm:px-5 py-4 sm:py-6">
+        <div id="sheet-container" class="r20-sheet edit-mode rounded-xl p-3 sm:p-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch border-b-2 border-zinc-800 pb-4">
+                <div class="lg:col-span-5 r20-box p-3 flex flex-col justify-between bg-white">
+                    <div class="flex items-center justify-between gap-2">
+                        <input type="text" id="field-name" oninput="updateField('name', this.value)"
+                            class="r20-input font-fantasy text-xl sm:text-2xl font-extrabold text-zinc-900 w-full"
+                            placeholder="Nom du personnage">
+                        <button type="button" id="btn-inspiration" onclick="toggleInspiration()" title="Inspiration héroïque"
+                            class="shrink-0 w-9 h-9 rounded-full border-2 border-zinc-700 flex items-center justify-center font-bold text-sm transition"
+                            aria-label="Inspiration">★</button>
+                    </div>
+                    <div class="flex items-center justify-between mt-2 border-t border-zinc-300 pt-1.5">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500">Nom du personnage</span>
+                        <span id="header-tier-badge" class="text-[10px] font-bold text-zinc-600">Palier 1 • Maîtrise <strong id="header-prof-bonus" class="text-red-800">+2</strong></span>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 r20-box p-3 bg-white grid grid-cols-1 sm:grid-cols-3 gap-x-3 gap-y-2.5">
+                    <div>
+                        <div class="flex items-center gap-1">
+                            <input type="text" id="field-class" list="dnd-classes-list" onchange="updateClass(this.value)" oninput="updateClass(this.value)"
+                                class="r20-input text-xs sm:text-sm font-bold text-zinc-900 w-full" placeholder="Classe">
+                            <span class="text-xs text-zinc-500 font-semibold">Niv.</span>
+                            <input type="number" id="field-level" min="1" max="20" oninput="updateLevel(this.value)"
+                                class="r20-input text-xs sm:text-sm font-extrabold text-red-900 w-11 text-center">
+                        </div>
+                        <div class="mt-0.5">
+                            <input type="text" id="field-subclass" list="dnd-subclasses-list" onchange="updateSubclass(this.value)" oninput="updateSubclass(this.value)"
+                                class="r20-input text-[11px] font-semibold text-red-800 w-full" placeholder="Sous-classe / Archétype...">
+                        </div>
+                        <datalist id="dnd-classes-list"></datalist>
+                        <datalist id="dnd-subclasses-list"></datalist>
+                        <div class="text-[9px] font-extrabold uppercase tracking-wider text-zinc-500 border-t border-zinc-300 mt-0.5 pt-0.5">Classe, sous-classe &amp; niveau</div>
+                    </div>
+
+                    <div>
+                        <input type="text" id="field-background" oninput="updateField('background', this.value)" class="r20-input text-xs sm:text-sm font-semibold text-zinc-800 w-full" placeholder="Historique">
+                        <div class="text-[9px] font-extrabold uppercase tracking-wider text-zinc-500 border-t border-zinc-300 mt-0.5 pt-0.5">Historique</div>
+                    </div>
+
+                    <div>
+                        <input type="text" id="field-playerName" oninput="updateField('playerName', this.value)" class="r20-input text-xs sm:text-sm font-semibold text-zinc-800 w-full" placeholder="Nom du joueur">
+                        <div class="text-[9px] font-extrabold uppercase tracking-wider text-zinc-500 border-t border-zinc-300 mt-0.5 pt-0.5">Nom du joueur</div>
+                    </div>
+
+                    <div>
+                        <input type="text" id="field-race" oninput="updateField('race', this.value)" class="r20-input text-xs sm:text-sm font-semibold text-zinc-800 w-full" placeholder="Race / Espèce">
+                        <div class="text-[9px] font-extrabold uppercase tracking-wider text-zinc-500 border-t border-zinc-300 mt-0.5 pt-0.5">Race</div>
+                    </div>
+
+                    <div>
+                        <input type="text" id="field-alignment" oninput="updateField('alignment', this.value)" class="r20-input text-xs sm:text-sm font-semibold text-zinc-800 w-full" placeholder="Alignement">
+                        <div class="text-[9px] font-extrabold uppercase tracking-wider text-zinc-500 border-t border-zinc-300 mt-0.5 pt-0.5">Alignement</div>
+                    </div>
+
+                    <div>
+                        <input type="text" id="field-xp" oninput="updateXp(this.value)" class="r20-input text-xs sm:text-sm font-semibold text-zinc-800 w-full" placeholder="0">
+                        <div class="flex items-center justify-between text-[9px] font-extrabold uppercase tracking-wider text-zinc-500 border-t border-zinc-300 mt-0.5 pt-0.5">
+                            <span>Points d'expérience</span>
+                            <span id="xp-next-label" class="text-red-800 font-bold normal-case"></span>
+                        </div>
+                        <div class="w-full h-1.5 bg-zinc-200 rounded-full overflow-hidden mt-1">
+                            <div id="xp-progress-bar" class="h-full bg-red-800 transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="no-print hidden lg:flex flex-wrap items-center justify-between gap-2 my-3 border-b border-zinc-300 pb-2.5">
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="tab-btn-core" onclick="switchSheetTab('core')" class="r20-tab-active text-xs font-extrabold uppercase tracking-wider px-3.5 py-1.5 rounded-t-lg border transition">Fiche Principale</button>
+                    <button type="button" id="tab-btn-bio" onclick="switchSheetTab('bio')" class="r20-tab-inactive text-xs font-extrabold uppercase tracking-wider px-3.5 py-1.5 rounded-t-lg border transition">Bio &amp; Apparence</button>
+                    <button type="button" id="tab-btn-spells" onclick="switchSheetTab('spells')" class="r20-tab-inactive text-xs font-extrabold uppercase tracking-wider px-3.5 py-1.5 rounded-t-lg border transition">Sorts &amp; Grimoire</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" onclick="takeShortRest()" class="text-xs font-semibold bg-zinc-200 hover:bg-zinc-300 text-zinc-800 px-2.5 py-1 rounded border border-zinc-400 transition">☕ Repos Court</button>
+                    <button type="button" onclick="takeLongRest()" class="text-xs font-semibold bg-red-800 hover:bg-red-700 text-white px-2.5 py-1 rounded border border-red-900 transition">🏕️ Repos Long</button>
+                </div>
+            </div>
+
+            <div id="sheet-tab-core" class="grid grid-cols-1 lg:grid-cols-12 gap-4 mt-3 lg:mt-0">
+                <div id="mobile-col-stats" class="lg:col-span-4 space-y-3">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-2.5">
+                        <div id="abilities-column" class="lg:col-span-4 grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-1 gap-2.5 lg:gap-3.5 pb-2 lg:pb-0"></div>
+                        <div class="lg:col-span-8 space-y-2.5">
+                            <div class="r20-box px-3 py-2 flex items-center justify-between">
+                                <span id="prof-bonus-box" class="w-8 h-8 rounded-full border border-zinc-700 flex items-center justify-center font-extrabold text-xs bg-zinc-50">+2</span>
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-700">Bonus de maîtrise</span>
+                            </div>
+                            <div class="r20-box p-2.5">
+                                <div id="saving-throws-list" class="grid grid-cols-2 lg:grid-cols-1 gap-x-2 gap-y-1"></div>
+                                <div class="r20-box-title">Jets de sauvegarde</div>
+                            </div>
+                            <div class="r20-box p-2.5">
+                                <div id="skills-list" class="space-y-1"></div>
+                                <div class="r20-box-title">Compétences</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="r20-box px-3 py-2 flex items-center justify-between">
+                        <span id="passive-perception-val" class="w-8 h-8 rounded-full border-2 border-zinc-800 flex items-center justify-center font-extrabold text-sm bg-zinc-50">10</span>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-700">Sagesse passive (Perception)</span>
+                    </div>
+                    <div class="r20-box p-2.5">
+                        <textarea id="field-proficiencies" rows="5" oninput="updateField('proficiencies', this.value)" class="r20-input w-full text-xs text-zinc-800 leading-relaxed resize-y" placeholder="ARMURE : ...&#10;ARME : ...&#10;OUTIL : ...&#10;LANGUE : ..."></textarea>
+                        <div class="r20-box-title">Autres maîtrises et langues</div>
+                    </div>
+                </div>
+
+                <div id="mobile-col-combat" class="lg:col-span-4 space-y-3 mobile-section-hidden">
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="r20-shield p-2 text-center">
+                            <input type="number" id="field-ac" oninput="updateNumberField('ac', this.value)" class="r20-input w-full text-center font-extrabold text-xl text-zinc-900">
+                            <div class="text-[9px] font-extrabold uppercase tracking-wider text-zinc-600 mt-0.5">Classe d'armure</div>
+                        </div>
+                        <div class="r20-box p-2 text-center">
+                            <button type="button" onclick="rollInitiative()" id="initiative-display" class="rollable-btn w-full text-center font-extrabold text-xl text-zinc-900">+0</button>
+                            <div class="text-[9px] font-extrabold uppercase tracking-wider text-zinc-600 mt-1 border-t border-zinc-200 pt-0.5">Initiative 🎲</div>
+                        </div>
+                        <div class="r20-box p-2 text-center">
+                            <input type="text" id="field-speed" oninput="updateField('speed', this.value)" class="r20-input w-full text-center font-extrabold text-lg text-zinc-900" placeholder="9 m">
+                            <div class="text-[9px] font-extrabold uppercase tracking-wider text-zinc-600 mt-1 border-t border-zinc-200 pt-0.5">Vitesse</div>
+                        </div>
+                    </div>
+
+                    <div class="r20-box p-3 space-y-2">
+                        <div class="flex items-center justify-between text-xs border-b border-zinc-200 pb-1.5">
+                            <span class="text-[10px] font-bold uppercase text-zinc-500">Points de vie max</span>
+                            <input type="number" id="field-hp-max" oninput="updateHp('max', this.value)" class="r20-input w-16 text-right font-extrabold text-sm text-zinc-900">
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <button type="button" onclick="adjustHp(-1)" class="w-8 h-8 rounded-lg bg-red-100 hover:bg-red-200 text-red-900 font-extrabold text-base border border-red-300">-1</button>
+                            <div class="text-center flex-1">
+                                <input type="number" id="field-hp-current" oninput="updateHp('current', this.value)" class="r20-input w-full text-center font-extrabold text-3xl text-zinc-900">
+                                <div class="text-[9px] font-extrabold uppercase tracking-wider text-zinc-500">Points de vie actuels</div>
+                            </div>
+                            <button type="button" onclick="adjustHp(1)" class="w-8 h-8 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-extrabold text-base border border-emerald-300">+1</button>
+                        </div>
+                        <div class="w-full h-2 bg-zinc-200 rounded-full overflow-hidden">
+                            <div id="hp-bar-fill" class="h-full bg-red-700 transition-all duration-300" style="width: 100%"></div>
+                        </div>
+                        <div class="pt-1 border-t border-zinc-200 flex items-center justify-between">
+                            <span class="text-[10px] font-extrabold uppercase text-zinc-500">Points de vie temporaires</span>
+                            <input type="number" id="field-hp-temp" min="0" oninput="updateHp('temp', this.value)" class="r20-input w-16 text-right font-bold text-sm text-sky-700">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="r20-box p-2.5 flex flex-col justify-between">
+                            <div class="flex items-center justify-between text-[10px] text-zinc-500">
+                                <span>Total</span>
+                                <input type="text" id="field-hitDiceTotal" oninput="updateField('hitDiceTotal', this.value)" class="r20-input w-14 text-right font-bold text-zinc-800" placeholder="1d10">
+                            </div>
+                            <input type="text" id="field-hitDiceCurrent" oninput="updateField('hitDiceCurrent', this.value)" class="r20-input w-full text-center font-extrabold text-base text-zinc-900 my-1" placeholder="1">
+                            <div class="r20-box-title">Dés de vie</div>
+                        </div>
+                        <div class="r20-box p-2.5 flex flex-col justify-between text-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[9px] font-extrabold uppercase text-zinc-600">Succès</span>
+                                <div class="flex gap-1" id="death-saves-success">
+                                    <input type="checkbox" onchange="toggleDeathSave('success', 0, this.checked)" class="accent-emerald-700 w-3.5 h-3.5">
+                                    <input type="checkbox" onchange="toggleDeathSave('success', 1, this.checked)" class="accent-emerald-700 w-3.5 h-3.5">
+                                    <input type="checkbox" onchange="toggleDeathSave('success', 2, this.checked)" class="accent-emerald-700 w-3.5 h-3.5">
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between mt-1.5">
+                                <span class="text-[9px] font-extrabold uppercase text-zinc-600">Échecs</span>
+                                <div class="flex gap-1" id="death-saves-fail">
+                                    <input type="checkbox" onchange="toggleDeathSave('fail', 0, this.checked)" class="accent-red-700 w-3.5 h-3.5">
+                                    <input type="checkbox" onchange="toggleDeathSave('fail', 1, this.checked)" class="accent-red-700 w-3.5 h-3.5">
+                                    <input type="checkbox" onchange="toggleDeathSave('fail', 2, this.checked)" class="accent-red-700 w-3.5 h-3.5">
+                                </div>
+                            </div>
+                            <div class="r20-box-title">Sauvegardes mort</div>
+                        </div>
+                    </div>
+
+                    <div class="r20-box p-2.5">
+                        <div class="grid grid-cols-12 gap-1 text-[9px] font-extrabold uppercase text-zinc-500 pb-1 border-b border-zinc-200">
+                            <div class="col-span-5">Nom</div>
+                            <div class="col-span-2 text-center">Att</div>
+                            <div class="col-span-4">Dégâts / Type</div>
+                            <div class="col-span-1"></div>
+                        </div>
+                        <div id="attacks-list" class="divide-y divide-zinc-200 my-1"></div>
+                        <button type="button" onclick="addAttack()" class="no-print mt-1 w-full text-[11px] font-semibold text-red-800 hover:bg-red-50 py-1 rounded border border-dashed border-red-300">+ Ajouter une attaque</button>
+                        <div class="r20-box-title">Attaques et incantations</div>
+                    </div>
+
+                    <div class="r20-box p-2.5">
+                        <div class="grid grid-cols-12 gap-2">
+                            <div class="col-span-3 space-y-1.5">
+                                <div class="border border-zinc-400 rounded px-1 py-0.5 text-center bg-zinc-50">
+                                    <div class="text-[8px] font-extrabold text-amber-800">PC</div>
+                                    <input type="number" id="coin-cp" oninput="updateCoin('cp', this.value)" class="r20-input w-full text-center text-xs font-bold">
+                                </div>
+                                <div class="border border-zinc-400 rounded px-1 py-0.5 text-center bg-zinc-50">
+                                    <div class="text-[8px] font-extrabold text-zinc-600">PA</div>
+                                    <input type="number" id="coin-sp" oninput="updateCoin('sp', this.value)" class="r20-input w-full text-center text-xs font-bold">
+                                </div>
+                                <div class="border border-zinc-400 rounded px-1 py-0.5 text-center bg-zinc-50">
+                                    <div class="text-[8px] font-extrabold text-sky-700">PE</div>
+                                    <input type="number" id="coin-ep" oninput="updateCoin('ep', this.value)" class="r20-input w-full text-center text-xs font-bold">
+                                </div>
+                                <div class="border border-zinc-400 rounded px-1 py-0.5 text-center bg-zinc-50">
+                                    <div class="text-[8px] font-extrabold text-yellow-700">PO</div>
+                                    <input type="number" id="coin-gp" oninput="updateCoin('gp', this.value)" class="r20-input w-full text-center text-xs font-bold">
+                                </div>
+                                <div class="border border-zinc-400 rounded px-1 py-0.5 text-center bg-zinc-50">
+                                    <div class="text-[8px] font-extrabold text-purple-800">PP</div>
+                                    <input type="number" id="coin-pp" oninput="updateCoin('pp', this.value)" class="r20-input w-full text-center text-xs font-bold">
+                                </div>
+                            </div>
+                            <div class="col-span-9 flex flex-col justify-between">
+                                <div id="equipment-list" class="space-y-1 max-h-56 overflow-y-auto pr-1"></div>
+                                <button type="button" onclick="addEquipment()" class="no-print mt-2 w-full text-[11px] font-semibold text-zinc-700 hover:bg-zinc-100 py-1 rounded border border-dashed border-zinc-400">+ Ajouter un objet</button>
+                            </div>
+                        </div>
+                        <div class="r20-box-title">Équipement</div>
+                    </div>
+                </div>
+
+                <div id="mobile-col-traits" class="lg:col-span-4 space-y-3 mobile-section-hidden">
+                    <div class="space-y-2 bg-zinc-200/70 p-2 rounded-xl border border-zinc-300">
+                        <div class="r20-box p-2">
+                            <textarea id="field-rp-traits" rows="2" oninput="updateRp('traits', this.value)" class="r20-input w-full text-xs text-zinc-800 leading-snug resize-y" placeholder="Traits de personnalité..."></textarea>
+                            <div class="r20-box-title">Traits de personnalité</div>
+                        </div>
+                        <div class="r20-box p-2">
+                            <textarea id="field-rp-ideals" rows="2" oninput="updateRp('ideals', this.value)" class="r20-input w-full text-xs text-zinc-800 leading-snug resize-y" placeholder="Idéaux..."></textarea>
+                            <div class="r20-box-title">Idéaux</div>
+                        </div>
+                        <div class="r20-box p-2">
+                            <textarea id="field-rp-bonds" rows="2" oninput="updateRp('bonds', this.value)" class="r20-input w-full text-xs text-zinc-800 leading-snug resize-y" placeholder="Liens..."></textarea>
+                            <div class="r20-box-title">Liens</div>
+                        </div>
+                        <div class="r20-box p-2">
+                            <textarea id="field-rp-flaws" rows="2" oninput="updateRp('flaws', this.value)" class="r20-input w-full text-xs text-zinc-800 leading-snug resize-y" placeholder="Défauts..."></textarea>
+                            <div class="r20-box-title">Défauts</div>
+                        </div>
+                    </div>
+                    <div class="r20-box p-2.5">
+                        <div id="features-list" class="space-y-2 max-h-[520px] overflow-y-auto pr-1"></div>
+                        <button type="button" onclick="addFeature()" class="no-print mt-2 w-full text-[11px] font-semibold text-red-800 hover:bg-red-50 py-1 rounded border border-dashed border-red-300">+ Ajouter une capacité / trait</button>
+                        <div class="r20-box-title">Capacités et traits</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="sheet-tab-bio" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="r20-box p-3">
+                    <textarea id="field-appearance" rows="12" oninput="updateField('appearance', this.value)" class="r20-input w-full text-xs sm:text-sm text-zinc-800 leading-relaxed" placeholder="Posture, allure, comportement..."></textarea>
+                    <div class="r20-box-title">Apparence &amp; Allure du personnage</div>
+                </div>
+                <div class="r20-box p-3">
+                    <textarea id="field-backstory" rows="12" oninput="updateField('backstory', this.value)" class="r20-input w-full text-xs sm:text-sm text-zinc-800 leading-relaxed" placeholder="Histoire personnelle, alliés..."></textarea>
+                    <div class="r20-box-title">Histoire &amp; Notes de campagne</div>
+                </div>
+            </div>
+
+            <div id="sheet-tab-spells" class="hidden space-y-4">
+                <div class="r20-box p-3 grid grid-cols-1 sm:grid-cols-4 gap-3 items-center">
+                    <div>
+                        <input type="text" id="field-spellcastingClass" oninput="updateField('spellcastingClass', this.value)" class="r20-input w-full font-bold text-sm text-zinc-900" placeholder="Aucune / Magicien...">
+                        <div class="r20-box-title">Classe d'incantation</div>
+                    </div>
+                    <div>
+                        <select id="field-spellAbility" onchange="updateSpellAbility(this.value)" class="r20-input w-full font-bold text-sm text-zinc-900">
+                            <option value="none">Aucun(e)</option>
+                            <option value="int">Intelligence</option>
+                            <option value="wis">Sagesse</option>
+                            <option value="cha">Charisme</option>
+                        </select>
+                        <div class="r20-box-title">Caractéristique d'incantation</div>
+                    </div>
+                    <div class="text-center">
+                        <div id="spell-save-dc" class="font-extrabold text-xl text-red-800">0</div>
+                        <div class="r20-box-title">DD sauvegarde sorts</div>
+                    </div>
+                    <div class="text-center">
+                        <div id="spell-attack-bonus" class="font-extrabold text-xl text-red-800">+0</div>
+                        <div class="r20-box-title">Bonus d'attaque sort</div>
+                    </div>
+                </div>
+                <div id="spell-slots-grid" class="grid grid-cols-3 sm:grid-cols-9 gap-2"></div>
+                <div class="r20-box p-3">
+                    <div id="spells-list" class="space-y-2"></div>
+                    <button type="button" onclick="addSpell()" class="no-print mt-3 w-full text-xs font-semibold text-red-800 hover:bg-red-50 py-1.5 rounded border border-dashed border-red-300">+ Ajouter un sort ou tour de magie</button>
+                    <div class="r20-box-title">Grimoire &amp; Tours de magie</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <nav class="no-print lg:hidden fixed bottom-0 inset-x-0 z-40 bg-zinc-950/95 border-t border-zinc-800 px-1 py-1.5 shadow-2xl">
+        <div class="grid grid-cols-5 gap-1 max-w-md mx-auto">
+            <button type="button" id="mnav-stats" onclick="switchMobileSection('stats')" class="flex flex-col items-center justify-center py-1.5 rounded-lg text-red-400 bg-zinc-900 font-bold text-[10px]">
+                <span class="text-base leading-none mb-0.5">📊</span><span>Stats</span>
+            </button>
+            <button type="button" id="mnav-combat" onclick="switchMobileSection('combat')" class="flex flex-col items-center justify-center py-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 font-semibold text-[10px]">
+                <span class="text-base leading-none mb-0.5">⚔️</span><span>Combat</span>
+            </button>
+            <button type="button" id="mnav-traits" onclick="switchMobileSection('traits')" class="flex flex-col items-center justify-center py-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 font-semibold text-[10px]">
+                <span class="text-base leading-none mb-0.5">📜</span><span>Bio &amp; Traits</span>
+            </button>
+            <button type="button" id="mnav-spells" onclick="switchMobileSection('spells')" class="flex flex-col items-center justify-center py-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 font-semibold text-[10px]">
+                <span class="text-base leading-none mb-0.5">✨</span><span>Grimoire</span>
+            </button>
+            <button type="button" id="mnav-dice" onclick="toggleMobileDiceTray()" class="relative flex flex-col items-center justify-center py-1.5 rounded-lg text-amber-300 bg-zinc-900/70 border border-amber-500/30 font-bold text-[10px]">
+                <span class="text-base leading-none mb-0.5">🎲</span><span>Dés</span>
+            </button>
+        </div>
+    </nav>
+
+    <div id="dice-tray" class="no-print hidden lg:block fixed bottom-20 lg:bottom-4 left-2 right-2 sm:left-auto sm:right-4 z-50 sm:max-w-sm w-auto sm:w-full bg-zinc-900 border border-zinc-700 text-zinc-100 rounded-xl shadow-2xl p-3">
+        <div class="flex items-center justify-between border-b border-zinc-800 pb-1.5 mb-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-red-400 flex items-center gap-1.5">🎲 Lanceur Roll20</span>
+            <div class="flex items-center gap-1">
+                <button type="button" id="roll-mode-normal" aria-pressed="true" onclick="setRollMode('normal')" class="roll-mode-pill text-[10px] px-1.5 py-0.5 rounded border border-zinc-700 font-bold">Normal</button>
+                <button type="button" id="roll-mode-adv" aria-pressed="false" onclick="setRollMode('adv')" class="roll-mode-pill text-[10px] px-1.5 py-0.5 rounded border border-zinc-700 font-bold">Av.</button>
+                <button type="button" id="roll-mode-dis" aria-pressed="false" onclick="setRollMode('dis')" class="roll-mode-pill text-[10px] px-1.5 py-0.5 rounded border border-zinc-700 font-bold">Désav.</button>
+                <button type="button" onclick="toggleMobileDiceTray()" class="lg:hidden text-xs text-zinc-400 hover:text-white ml-1 px-1">✕</button>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1 mb-2">
+            <button type="button" onclick="quickRoll(20)" class="text-[11px] bg-zinc-800 hover:bg-red-800 px-2 py-1 rounded font-bold">d20</button>
+            <button type="button" onclick="quickRoll(12)" class="text-[11px] bg-zinc-800 hover:bg-red-800 px-2 py-1 rounded font-bold">d12</button>
+            <button type="button" onclick="quickRoll(10)" class="text-[11px] bg-zinc-800 hover:bg-red-800 px-2 py-1 rounded font-bold">d10</button>
+            <button type="button" onclick="quickRoll(8)" class="text-[11px] bg-zinc-800 hover:bg-red-800 px-2 py-1 rounded font-bold">d8</button>
+            <button type="button" onclick="quickRoll(6)" class="text-[11px] bg-zinc-800 hover:bg-red-800 px-2 py-1 rounded font-bold">d6</button>
+            <button type="button" onclick="quickRoll(4)" class="text-[11px] bg-zinc-800 hover:bg-red-800 px-2 py-1 rounded font-bold">d4</button>
+            <button type="button" onclick="quickRoll(100)" class="text-[11px] bg-zinc-800 hover:bg-red-800 px-2 py-1 rounded font-bold">d100</button>
+        </div>
+        <div id="dice-log" class="text-xs space-y-1 max-h-32 overflow-y-auto text-zinc-300">
+            <div class="text-zinc-500 italic">Cliquez sur une caractéristique, compétence, jet de sauvegarde ou attaque pour lancer.</div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="no-print fixed top-16 lg:top-auto lg:bottom-4 left-3 right-3 sm:right-auto sm:left-4 z-50 space-y-2"></div>
+
+    <script>
+        const ABILITIES = [
+            { key: 'str', label: 'FORCE', short: 'FOR' },
+            { key: 'dex', label: 'DEXTÉRITÉ', short: 'DEX' },
+            { key: 'con', label: 'CONSTITUTION', short: 'CON' },
+            { key: 'int', label: 'INTELLIGENCE', short: 'INT' },
+            { key: 'wis', label: 'SAGESSE', short: 'SAG' },
+            { key: 'cha', label: 'CHARISME', short: 'CHA' }
+        ];
+
+        const SKILLS = [
+            { key: 'acrobatics', label: 'Acrobaties', ability: 'dex' },
+            { key: 'arcana', label: 'Arcanes', ability: 'int' },
+            { key: 'athletics', label: 'Athlétisme', ability: 'str' },
+            { key: 'stealth', label: 'Discrétion', ability: 'dex' },
+            { key: 'animalHandling', label: 'Dressage', ability: 'wis' },
+            { key: 'sleightOfHand', label: 'Escamotage', ability: 'dex' },
+            { key: 'history', label: 'Histoire', ability: 'int' },
+            { key: 'intimidation', label: 'Intimidation', ability: 'cha' },
+            { key: 'investigation', label: 'Investigation', ability: 'int' },
+            { key: 'medicine', label: 'Médecine', ability: 'wis' },
+            { key: 'nature', label: 'Nature', ability: 'int' },
+            { key: 'perception', label: 'Perception', ability: 'wis' },
+            { key: 'insight', label: 'Perspicacité', ability: 'wis' },
+            { key: 'persuasion', label: 'Persuasion', ability: 'cha' },
+            { key: 'religion', label: 'Religion', ability: 'int' },
+            { key: 'performance', label: 'Représentation', ability: 'cha' },
+            { key: 'survival', label: 'Survie', ability: 'wis' },
+            { key: 'deception', label: 'Tromperie', ability: 'cha' }
+        ];
+
+        const AIDEDD_XP_TABLE = {
+            1: 0, 2: 300, 3: 900, 4: 2700, 5: 6500,
+            6: 14000, 7: 23000, 8: 34000, 9: 48000, 10: 64000,
+            11: 85000, 12: 100000, 13: 120000, 14: 140000, 15: 165000,
+            16: 195000, 17: 225000, 18: 265000, 19: 305000, 20: 355000
+        };
+
+        const AIDEDD_CLASSES = {
+            'Guerrier': {
+                hitDie: 'd10', saves: ['str', 'con'], spellAbility: 'none', casterType: 'none',
+                subclasses: {
+                    'Champion': {
+                        3: [{ name: 'Critique amélioré', source: 'Champion (Niv. 3)', desc: 'Vos attaques avec une arme réussissent un coup critique sur un jet de 19 ou 20.' }],
+                        7: [{ name: 'Athlète remarquable', source: 'Champion (Niv. 7)', desc: 'Ajoutez la moitié de votre bonus de maîtrise aux jets de Force, Dextérité ou Constitution sans maîtrise.' }],
+                        10: [{ name: 'Style de combat supplémentaire', source: 'Champion (Niv. 10)', desc: 'Vous choisissez une deuxième option de Style de combat.' }],
+                        15: [{ name: 'Critique supérieur', source: 'Champion (Niv. 15)', desc: 'Vos attaques avec une arme réussissent un coup critique sur un jet de 18 à 20.' }],
+                        18: [{ name: 'Survivant', source: 'Champion (Niv. 18)', desc: 'Au début de chacun de vos tours, vous récupérez 5 + mod. Constitution PV s’il vous reste moins de la moitié de vos PV.' }]
+                    },
+                    'Maître de guerre': {
+                        3: [{ name: 'Supériorité au combat (4d8)', source: 'Maître de guerre (Niv. 3)', desc: 'Vous apprenez 3 manœuvres et disposez de 4 dés de supériorité (d8) récupérés après un repos court ou long.' }],
+                        7: [{ name: 'Connais ton ennemi', source: 'Maître de guerre (Niv. 7)', desc: 'En observant une créature 1 minute, vous connaissez ses capacités comparées aux vôtres.' }],
+                        10: [{ name: 'Supériorité au combat améliorée (d10)', source: 'Maître de guerre (Niv. 10)', desc: 'Vos dés de supériorité passent au d10 et vous gagnez 2 manœuvres.' }],
+                        15: [{ name: 'Acharné', source: 'Maître de guerre (Niv. 15)', desc: 'Si vous lancez l’initiative sans dé de supériorité, vous en récupérez 1.' }]
+                    }
+                },
+                featuresByLevel: {
+                    1: [
+                        { name: 'Style de combat', source: 'Guerrier (Niv. 1)', desc: 'Spécialisation martiale (Archerie, Défense, Duel, Armes à deux mains, Protection ou Combat à deux armes).' },
+                        { name: 'Second souffle', source: 'Guerrier (Niv. 1)', desc: 'Action bonus : récupère 1d10 + niveau de guerrier PV (1 fois par repos court ou long).' }
+                    ],
+                    2: [{ name: 'Sursaut d\'activité', source: 'Guerrier (Niv. 2)', desc: 'Vous pouvez entreprendre une action supplémentaire lors de votre tour (1 fois par repos court ou long).' }],
+                    3: [{ name: 'Archétype martial', source: 'Guerrier (Niv. 3)', desc: 'Vous choisissez un archétype martial (Champion, Maître de guerre, Chevalier occulte...).' }],
+                    4: [{ name: 'Amélioration de caractéristiques', source: 'Guerrier (Niv. 4)', desc: 'Augmentez une caractéristique de +2 ou deux de +1 (ou choisissez un don).' }],
+                    5: [{ name: 'Attaque supplémentaire', source: 'Guerrier (Niv. 5)', desc: 'Vous pouvez attaquer deux fois au lieu d’une quand vous prenez l’action Attaquer.' }],
+                    9: [{ name: 'Indomptable (1/repos long)', source: 'Guerrier (Niv. 9)', desc: 'Relancez un jet de sauvegarde raté.' }],
+                    11: [{ name: 'Attaque supplémentaire (2)', source: 'Guerrier (Niv. 11)', desc: 'Vous pouvez attaquer trois fois quand vous prenez l’action Attaquer.' }],
+                    20: [{ name: 'Attaque supplémentaire (3)', source: 'Guerrier (Niv. 20)', desc: 'Vous pouvez attaquer quatre fois quand vous prenez l’action Attaquer.' }]
+                }
+            },
+            'Magicien': {
+                hitDie: 'd6', saves: ['int', 'wis'], spellAbility: 'int', casterType: 'full',
+                subclasses: {
+                    'École d\'Évocation': {
+                        2: [{ name: 'Façonneur de sorts', source: 'Évocation (Niv. 2)', desc: 'Protégez jusqu’à 1 + niveau du sort créatures alliées de vos sorts d’évocation de zone.' }],
+                        6: [{ name: 'Tours de magie puissants', source: 'Évocation (Niv. 6)', desc: 'Une créature qui réussit son jet de sauvegarde contre un de vos tours de magie subit tout de même la moitié des dégâts.' }],
+                        10: [{ name: 'Évocation améliorée', source: 'Évocation (Niv. 10)', desc: 'Ajoutez votre modificateur d’Intelligence à un jet de dégâts de vos sorts d’évocation.' }]
+                    },
+                    'École d\'Abjuration': {
+                        2: [{ name: 'Protection arcanique', source: 'Abjuration (Niv. 2)', desc: 'Crée un bouclier magique avec (2 × niveau de magicien + mod. Intelligence) PV temporaires.' }]
+                    }
+                },
+                featuresByLevel: {
+                    1: [
+                        { name: 'Incantation & Grimoire', source: 'Magicien (Niv. 1)', desc: 'Vous lancez des sorts de magicien via votre Intelligence et votre grimoire.' },
+                        { name: 'Restauration arcanique', source: 'Magicien (Niv. 1)', desc: '1/jour lors d’un repos court : récupérez des emplacements de sorts d’un total égal à la moitié du niveau de magicien (arrondi au supérieur).' }
+                    ],
+                    2: [{ name: 'Tradition arcanique', source: 'Magicien (Niv. 2)', desc: 'Vous choisissez une école de magie (Abjuration, Divination, Évocation, Illusion...).' }],
+                    4: [{ name: 'Amélioration de caractéristiques', source: 'Magicien (Niv. 4)', desc: '+2 à une caractéristique ou +1 à deux caractéristiques (ou un don).' }],
+                    18: [{ name: 'Maîtrise des sorts', source: 'Magicien (Niv. 18)', desc: 'Lancez à volonté un sort de niveau 1 et un sort de niveau 2 choisis.' }],
+                    20: [{ name: 'Sorts de prédilection', source: 'Magicien (Niv. 20)', desc: 'Deux sorts de niveau 3 toujours préparés et lançables 1 fois sans emplacement.' }]
+                }
+            },
+            'Rôdeur': {
+                hitDie: 'd10', saves: ['str', 'dex'], spellAbility: 'wis', casterType: 'half',
+                subclasses: {
+                    'Chasseur': {
+                        3: [{ name: 'Proie du chasseur (Tueur de colosses)', source: 'Chasseur (Niv. 3)', desc: '1/tour : +1d8 dégâts contre une créature sous son maximum de PV.' }],
+                        7: [{ name: 'Tactiques défensives', source: 'Chasseur (Niv. 7)', desc: 'Choisissez Évasion de la horde, Défense contre les attaques multiples ou Volonté d’acier.' }],
+                        11: [{ name: 'Attaque multiple', source: 'Chasseur (Niv. 11)', desc: 'Salve (à distance) ou Attaque tourbillonnante (corps à corps).' }]
+                    },
+                    'Maître des bêtes': {
+                        3: [{ name: 'Compagnon du rôdeur', source: 'Maître des bêtes (Niv. 3)', desc: 'Vous êtes accompagné d’une bête fidèle qui combat à vos côtés.' }]
+                    }
+                },
+                featuresByLevel: {
+                    1: [
+                        { name: 'Ennemi juré', source: 'Rôdeur (Niv. 1)', desc: 'Avantage aux jets de Sagesse (Survie) pour pister vos ennemis jurés et aux jets d’Intelligence pour vous rappeler des informations sur eux.' },
+                        { name: 'Explorateur-né', source: 'Rôdeur (Niv. 1)', desc: 'Maîtrise douée en terrain de prédilection : votre groupe ne se perd pas, déplacement furtif et recherche de nourriture doublée.' }
+                    ],
+                    2: [
+                        { name: 'Style de combat', source: 'Rôdeur (Niv. 2)', desc: 'Archerie (+2 aux jets d’attaque à distance), Défense, Duel ou Combat à deux armes.' },
+                        { name: 'Incantation', source: 'Rôdeur (Niv. 2)', desc: 'Vous canalisez la magie de la nature via votre Sagesse.' }
+                    ],
+                    3: [
+                        { name: 'Archétype de rôdeur', source: 'Rôdeur (Niv. 3)', desc: 'Vous choisissez un archétype (Chasseur, Maître des bêtes, Traqueur des ténèbres...).' },
+                        { name: 'Vigilance primitive', source: 'Rôdeur (Niv. 3)', desc: 'Dépensez un emplacement de sort pour détecter aberrations, célestes, dragons, élémentaires, fées, fiélons et morts-vivants dans un rayon de 1,5 km.' }
+                    ],
+                    5: [{ name: 'Attaque supplémentaire', source: 'Rôdeur (Niv. 5)', desc: 'Vous attaquez deux fois lorsque vous prenez l’action Attaquer.' }]
+                }
+            },
+            'Barbare': { hitDie: 'd12', saves: ['str', 'con'], spellAbility: 'none', casterType: 'none', subclasses: {}, featuresByLevel: { 1: [{ name: 'Rage', source: 'Barbare (Niv. 1)', desc: 'Avantage Force, bonus dégâts de rage, résistance dégâts contondants/perforants/tranchants.' }, { name: 'Défense sans armure', source: 'Barbare (Niv. 1)', desc: 'CA = 10 + mod. Dextérité + mod. Constitution (bouclier autorisé).' }] } },
+            'Barde': { hitDie: 'd8', saves: ['dex', 'cha'], spellAbility: 'cha', casterType: 'full', subclasses: {}, featuresByLevel: { 1: [{ name: 'Inspiration bardique (d6)', source: 'Barde (Niv. 1)', desc: 'Action bonus : donne 1d6 à un allié à 18 m.' }] } },
+            'Clerc': { hitDie: 'd8', saves: ['wis', 'cha'], spellAbility: 'wis', casterType: 'full', subclasses: {}, featuresByLevel: { 1: [{ name: 'Incantation divine', source: 'Clerc (Niv. 1)', desc: 'Lance des sorts de clerc via la Sagesse.' }] } },
+            'Druide': { hitDie: 'd8', saves: ['int', 'wis'], spellAbility: 'wis', casterType: 'full', subclasses: {}, featuresByLevel: { 2: [{ name: 'Forme sauvage', source: 'Druide (Niv. 2)', desc: 'Se transforme en bête (2 fois par repos court ou long).' }] } },
+            'Ensorceleur': { hitDie: 'd6', saves: ['con', 'cha'], spellAbility: 'cha', casterType: 'full', subclasses: {}, featuresByLevel: { 2: [{ name: 'Source de magie & Métamagie', source: 'Ensorceleur (Niv. 2)', desc: 'Points de sorcellerie pour modifier vos sorts.' }] } },
+            'Moine': { hitDie: 'd8', saves: ['str', 'dex'], spellAbility: 'wis', casterType: 'none', subclasses: {}, featuresByLevel: { 1: [{ name: 'Arts martiaux', source: 'Moine (Niv. 1)', desc: 'Attaque à mains nues bonus et dégâts d’arts martiaux.' }] } },
+            'Occultiste': { hitDie: 'd8', saves: ['wis', 'cha'], spellAbility: 'cha', casterType: 'pact', subclasses: {}, featuresByLevel: { 1: [{ name: 'Magie de pacte', source: 'Occultiste (Niv. 1)', desc: 'Emplacements de pacte récupérés sur repos court.' }] } },
+            'Paladin': { hitDie: 'd10', saves: ['wis', 'cha'], spellAbility: 'cha', casterType: 'half', subclasses: {}, featuresByLevel: { 2: [{ name: 'Châtiment divin', source: 'Paladin (Niv. 2)', desc: '+2d8 dégâts radiants en dépensant un emplacement de sort.' }] } },
+            'Roublard': { hitDie: 'd8', saves: ['dex', 'int'], spellAbility: 'none', casterType: 'none', subclasses: {}, featuresByLevel: { 1: [{ name: 'Attaque sournoise (1d6)', source: 'Roublard (Niv. 1)', desc: '1/tour : dégâts supplémentaires si avantage ou allié au contact.' }] } }
+        };
+
+        const FULL_CASTER_SLOTS = {
+            1: [2,0,0,0,0,0,0,0,0], 2: [3,0,0,0,0,0,0,0,0], 3: [4,2,0,0,0,0,0,0,0],
+            4: [4,3,0,0,0,0,0,0,0], 5: [4,3,2,0,0,0,0,0,0], 6: [4,3,3,0,0,0,0,0,0],
+            7: [4,3,3,1,0,0,0,0,0], 8: [4,3,3,2,0,0,0,0,0], 9: [4,3,3,3,1,0,0,0,0],
+            10: [4,3,3,3,2,0,0,0,0], 11: [4,3,3,3,2,1,0,0,0], 12: [4,3,3,3,2,1,0,0,0],
+            13: [4,3,3,3,2,1,1,0,0], 14: [4,3,3,3,2,1,1,0,0], 15: [4,3,3,3,2,1,1,1,0],
+            16: [4,3,3,3,2,1,1,1,0], 17: [4,3,3,3,2,1,1,1,1], 18: [4,3,3,3,3,1,1,1,1],
+            19: [4,3,3,3,3,2,1,1,1], 20: [4,3,3,3,3,2,2,1,1]
+        };
+
+        const HALF_CASTER_SLOTS = {
+            1: [0,0,0,0,0,0,0,0,0], 2: [2,0,0,0,0,0,0,0,0], 3: [3,0,0,0,0,0,0,0,0],
+            4: [3,0,0,0,0,0,0,0,0], 5: [4,2,0,0,0,0,0,0,0], 6: [4,2,0,0,0,0,0,0,0],
+            7: [4,3,0,0,0,0,0,0,0], 8: [4,3,0,0,0,0,0,0,0], 9: [4,3,2,0,0,0,0,0,0],
+            10: [4,3,2,0,0,0,0,0,0], 11: [4,3,3,0,0,0,0,0,0], 12: [4,3,3,0,0,0,0,0,0],
+            13: [4,3,3,1,0,0,0,0,0], 14: [4,3,3,1,0,0,0,0,0], 15: [4,3,3,2,0,0,0,0,0],
+            16: [4,3,3,2,0,0,0,0,0], 17: [4,3,3,3,1,0,0,0,0], 18: [4,3,3,3,1,0,0,0,0],
+            19: [4,3,3,3,2,0,0,0,0], 20: [4,3,3,3,2,0,0,0,0]
+        };
+
+        const STORAGE_KEY = 'vtt_vault_r20_characters_v1';
+        const ACTIVE_CHAR_KEY = 'vtt_vault_r20_active_id_v1';
+
+        let currentCharacter = null;
+        let savedCharacters = [];
+        let isEditMode = true;
+        let rollMode = 'normal';
+
+        function getProficiencyBonus(level) {
+            const lvl = Math.max(1, Math.min(20, parseInt(level, 10) || 1));
+            return Math.ceil(lvl / 4) + 1;
+        }
+
+        function getAbilityMod(score) {
+            const val = parseInt(score, 10);
+            return Math.floor(((isNaN(val) ? 10 : val) - 10) / 2);
+        }
+
+        function formatSigned(num) { return num >= 0 ? `+${num}` : `${num}`; }
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function getTierLabel(level) {
+            const l = parseInt(level, 10) || 1;
+            if (l <= 4) return 'Palier 1 (Apprentis)';
+            if (l <= 10) return 'Palier 2 (Héros locaux)';
+            if (l <= 16) return 'Palier 3 (Maîtres du royaume)';
+            return 'Palier 4 (Maîtres du monde)';
+        }
+
+        function createZurvekPreset() {
+            return {
+                id: 'demo_zurvek_voidcarve',
+                name: 'Zurvek Voidcarve',
+                class: 'Guerrier',
+                subclass: '',
+                level: 2,
+                background: 'Solitaire',
+                playerName: 'Joueur',
+                race: 'Githyanki',
+                alignment: 'Loyal Neutre',
+                xp: '300',
+                inspiration: false,
+                abilities: { str: 16, dex: 12, con: 16, int: 11, wis: 12, cha: 8 },
+                saveProfs: { str: true, dex: false, con: true, int: false, wis: false, cha: false },
+                skillProfs: { athletics: 1, intimidation: 1, perception: 1, survival: 1 },
+                ac: 18,
+                speed: '9 m',
+                hp: { current: 22, max: 22, temp: 0 },
+                hitDiceTotal: '2d10',
+                hitDiceCurrent: '2',
+                deathSaves: { success: [false, false, false], fail: [false, false, false] },
+                coins: { cp: 0, sp: 0, ep: 0, gp: 5, pp: 0 },
+                attacks: [
+                    { name: 'Épée à deux mains', bonus: '+5', damage: '2d6+3 tranchant' },
+                    { name: 'Arbalète légère', bonus: '+3', damage: '1d8+1 perforant' }
+                ],
+                equipment: [
+                    { name: 'Cotte de mailles (CA 16)', qty: 1 },
+                    { name: 'Bouclier (+2 CA)', qty: 1 },
+                    { name: 'Épée à deux mains', qty: 1 },
+                    { name: 'Arbalète légère + 20 carreaux', qty: 1 },
+                    { name: 'Sac d\'explorateur & Piège à mâchoires', qty: 1 }
+                ],
+                proficiencies: 'ARMURES : Toutes les armures, boucliers\nARMES : Armes courantes, armes de guerre\nOUTILS : Outils de forgeron, matériel d\'herboriste\nLANGUES : Commun, Gith, Sylvestre',
+                rp: {
+                    traits: 'Stoïque, observateur et discipliné. Parle peu mais agit avec précision.',
+                    ideals: 'La maîtrise de soi et la survie forgent l’acier le plus pur.',
+                    bonds: 'Fier de ses origines astrales et loyal envers ceux qui prouvent leur valeur au combat.',
+                    flaws: 'Méfiant envers la magie imprévisible et les promesses faciles.'
+                },
+                appearance: 'Githyanki élancé à la peau olivâtre, regard perçant ambré et armure marquée par les voyages.',
+                backstory: 'Guerrier githyanki parcourant le plan matériel à la recherche d’artefacts anciens.',
+                features: [
+                    { name: 'Savoir astral (Githyanki)', source: 'Espèce', desc: 'Maîtrise d’une compétence et d’un outil ou langue renouvelable après un repos long.' },
+                    { name: 'Psionique githyanki', source: 'Espèce', desc: 'Main de mage invisible à volonté ; Saut (niv. 3) et Foulée brumeuse (niv. 5).' },
+                    { name: 'Style de combat : Défense', source: 'Guerrier (Niv. 1)', desc: '+1 à la CA lorsque vous portez une armure.' },
+                    { name: 'Second souffle', source: 'Guerrier (Niv. 1)', desc: 'Action bonus : récupère 1d10 + 2 PV (1/repos court ou long).' },
+                    { name: 'Sursaut d\'activité', source: 'Guerrier (Niv. 2)', desc: 'Entreprend une action supplémentaire lors de votre tour (1/repos court ou long).' }
+                ],
+                spellcastingClass: '',
+                spellAbility: 'none',
+                spellSlots: Array.from({ length: 9 }, () => ({ max: 0, used: 0 })),
+                spells: [
+                    { level: 0, name: 'Main de mage', school: 'Invocation', notes: 'Main spectrale invisible (Psionique githyanki)' }
+                ]
+            };
+        }
+
+        function createEsyPreset() {
+            return {
+                id: 'demo_esy_allah_lekalbar',
+                name: 'Esy Allah Lekalbar',
+                class: 'Magicien',
+                subclass: 'École d\'Évocation',
+                level: 3,
+                background: 'Sage',
+                playerName: 'Joueur',
+                race: 'Haut-Elfe',
+                alignment: 'Neutre Bon',
+                xp: '900',
+                inspiration: false,
+                abilities: { str: 8, dex: 14, con: 14, int: 17, wis: 12, cha: 10 },
+                saveProfs: { str: false, dex: false, con: false, int: true, wis: true, cha: false },
+                skillProfs: { arcana: 1, history: 1, investigation: 1, perception: 1, insight: 1 },
+                ac: 12,
+                speed: '9 m',
+                hp: { current: 20, max: 20, temp: 0 },
+                hitDiceTotal: '3d6',
+                hitDiceCurrent: '3',
+                deathSaves: { success: [false, false, false], fail: [false, false, false] },
+                coins: { cp: 0, sp: 15, ep: 0, gp: 35, pp: 0 },
+                attacks: [
+                    { name: 'Trait de feu', bonus: '+5', damage: '1d10 feu' },
+                    { name: 'Bâton de combat', bonus: '+1', damage: '1d6-1 contondant' }
+                ],
+                equipment: [
+                    { name: 'Grimoire relié de cuir bleu', qty: 1 },
+                    { name: 'Focaliseur arcanique (baguette d\'if)', qty: 1 },
+                    { name: 'Sac d\'érudit & Composants', qty: 1 }
+                ],
+                proficiencies: 'ARMURES : Aucune\nARMES : Dagues, fléchettes, frondes, bâtons, arbalètes légères, épées longues/courtes, arcs longs/courts\nLANGUES : Commun, Elfique, Draconique, Céleste',
+                rp: {
+                    traits: 'Curieux de tout phénomène arcanique, note chaque détail dans son carnet.',
+                    ideals: 'La connaissance est la clé qui libère l’esprit des superstitions.',
+                    bonds: 'Protège les archives anciennes de sa tour d’étude.',
+                    flaws: 'Absorbé par une énigme, il en oublie parfois le danger immédiat.'
+                },
+                appearance: 'Haut-elfe aux robes bleu nuit brodées de runes argentées.',
+                backstory: 'Érudit formé aux arts de l’évocation parcourant le monde pour cataloguer les anomalies magiques.',
+                features: [
+                    { name: 'Restauration arcanique', source: 'Magicien (Niv. 1)', desc: '1/jour sur repos court : récupère jusqu’à 2 niveaux d’emplacements de sorts.' },
+                    { name: 'Façonneur de sorts', source: 'Évocation (Niv. 2)', desc: 'Protège jusqu’à 1 + niveau du sort alliés dans la zone de vos sorts d’évocation.' },
+                    { name: 'Ascendance féerique & Transe', source: 'Haut-Elfe', desc: 'Avantage contre les charmes, immunisé au sommeil magique, repos long en 4h.' }
+                ],
+                spellcastingClass: 'Magicien',
+                spellAbility: 'int',
+                spellSlots: [
+                    { max: 4, used: 0 }, { max: 2, used: 0 }, { max: 0, used: 0 },
+                    { max: 0, used: 0 }, { max: 0, used: 0 }, { max: 0, used: 0 },
+                    { max: 0, used: 0 }, { max: 0, used: 0 }, { max: 0, used: 0 }
+                ],
+                spells: [
+                    { level: 0, name: 'Trait de feu', school: 'Évocation', notes: '120 ft • 1d10 feu' },
+                    { level: 0, name: 'Prestidigitation', school: 'Transmutation', notes: 'Tours mineurs variés' },
+                    { level: 0, name: 'Main de mage', school: 'Invocation', notes: 'Manipulation à 9 m' },
+                    { level: 1, name: 'Armure de mage', school: 'Abjuration', notes: 'CA de base = 13 + Dex (8h)' },
+                    { level: 1, name: 'Bouclier', school: 'Abjuration', notes: 'Réaction : +5 CA' },
+                    { level: 1, name: 'Projectile magique', school: 'Évocation', notes: '3 fléchettes (1d4+1 force chacune)' },
+                    { level: 2, name: 'Foulée brumeuse', school: 'Invocation', notes: 'Action bonus : téléportation 9 m' },
+                    { level: 2, name: 'Rayon ardent', school: 'Évocation', notes: '3 rayons (2d6 feu chacun)' }
+                ]
+            };
+        }
+
+        function createMaelorPreset() {
+            return {
+                id: 'demo_maelor_rodeur',
+                name: 'Maelor',
+                class: 'Rôdeur',
+                subclass: 'Chasseur',
+                level: 3,
+                background: 'Sauvageon',
+                playerName: 'Joueur',
+                race: 'Elfe des bois',
+                alignment: 'Neutre Bon',
+                xp: '900',
+                inspiration: false,
+                abilities: { str: 10, dex: 17, con: 14, int: 10, wis: 15, cha: 8 },
+                saveProfs: { str: true, dex: true, con: false, int: false, wis: false, cha: false },
+                skillProfs: { perception: 1, stealth: 1, survival: 1, nature: 1, athletics: 1 },
+                ac: 15,
+                speed: '10,5 m',
+                hp: { current: 28, max: 28, temp: 0 },
+                hitDiceTotal: '3d10',
+                hitDiceCurrent: '3',
+                deathSaves: { success: [false, false, false], fail: [false, false, false] },
+                coins: { cp: 0, sp: 10, ep: 0, gp: 25, pp: 0 },
+                attacks: [
+                    { name: 'Arc long (+2 Archerie)', bonus: '+7', damage: '1d8+3 perforant' },
+                    { name: 'Épée courte', bonus: '+5', damage: '1d6+3 perforant' }
+                ],
+                equipment: [
+                    { name: 'Armure de cuir clouté (CA 12 + Dex)', qty: 1 },
+                    { name: 'Arc long & Carquois (20 flèches)', qty: 1 },
+                    { name: 'Deux épées courtes', qty: 2 },
+                    { name: 'Sac d\'explorateur & Cape forestière', qty: 1 }
+                ],
+                proficiencies: 'ARMURES : Armures légères, armures intermédiaires, boucliers\nARMES : Armes courantes, armes de guerre\nOUTILS : Flûte de pan\nLANGUES : Commun, Elfique, Sylvestre',
+                rp: {
+                    traits: 'Silencieux comme l’ombre des sous-bois, toujours à l’affût du moindre indice.',
+                    ideals: 'L’équilibre naturel doit être préservé face aux prédateurs surnaturels.',
+                    bonds: 'Veille sur les frontières de sa forêt natale et protège ses compagnons de route.',
+                    flaws: 'Peu à l’aise dans les grandes cités bruyantes et les intrigues politiques.'
+                },
+                appearance: 'Elfe des bois agile vêtu d’une cape vert mousse, un arc long en bois d’if en bandoulière.',
+                backstory: 'Éclaireur et pisteur émérite ayant quitté les profondeurs forestières pour traquer une menace grandissante.',
+                features: [
+                    { name: 'Ennemi juré & Explorateur-né', source: 'Rôdeur (Niv. 1)', desc: 'Avantage pour pister vos ennemis jurés et maîtrise accrue des voyages en milieu naturel.' },
+                    { name: 'Style de combat : Archerie', source: 'Rôdeur (Niv. 2)', desc: '+2 aux jets d’attaque effectués avec une arme à distance.' },
+                    { name: 'Vigilance primitive', source: 'Rôdeur (Niv. 3)', desc: 'Dépense un emplacement de sort pour détecter les créatures surnaturelles à 1,5 km.' },
+                    { name: 'Proie du chasseur : Tueur de colosses', source: 'Chasseur (Niv. 3)', desc: '1/tour : +1d8 dégâts supplémentaires si la cible est sous son maximum de PV.' },
+                    { name: 'Cachette naturelle & Pied léger', source: 'Elfe des bois', desc: 'Vitesse de base 10,5 m et possibilité de se cacher même légèrement masqué par la nature.' }
+                ],
+                spellcastingClass: 'Rôdeur',
+                spellAbility: 'wis',
+                spellSlots: [
+                    { max: 3, used: 0 }, { max: 0, used: 0 }, { max: 0, used: 0 },
+                    { max: 0, used: 0 }, { max: 0, used: 0 }, { max: 0, used: 0 },
+                    { max: 0, used: 0 }, { max: 0, used: 0 }, { max: 0, used: 0 }
+                ],
+                spells: [
+                    { level: 1, name: 'Marque du chasseur', school: 'Divination', notes: 'Action bonus • +1d6 dégâts et avantage pour pister (1h, conc.)' },
+                    { level: 1, name: 'Baies nourricières', school: 'Transmutation', notes: 'Crée 10 baies rendant 1 PV chacune' },
+                    { level: 1, name: 'Soins', school: 'Évocation', notes: '1d8 + 2 PV rendus au toucher' }
+                ]
+            };
+        }
+
+        function createBlankPreset() {
+            return {
+                id: 'char_' + Date.now(),
+                name: 'Nouveau Personnage',
+                class: 'Guerrier',
+                subclass: '',
+                level: 1,
+                background: '',
+                playerName: '',
+                race: '',
+                alignment: '',
+                xp: '0',
+                inspiration: false,
+                abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+                saveProfs: { str: true, dex: false, con: true, int: false, wis: false, cha: false },
+                skillProfs: {},
+                ac: 10,
+                speed: '9 m',
+                hp: { current: 10, max: 10, temp: 0 },
+                hitDiceTotal: '1d10',
+                hitDiceCurrent: '1',
+                deathSaves: { success: [false, false, false], fail: [false, false, false] },
+                coins: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
+                attacks: [],
+                equipment: [],
+                proficiencies: '',
+                rp: { traits: '', ideals: '', bonds: '', flaws: '' },
+                appearance: '',
+                backstory: '',
+                features: [],
+                spellcastingClass: '',
+                spellAbility: 'none',
+                spellSlots: Array.from({ length: 9 }, () => ({ max: 0, used: 0 })),
+                spells: []
+            };
+        }
+
+        function ensureCharacterStructure(raw) {
+            const base = createBlankPreset();
+            const merged = Object.assign({}, base, raw || {});
+            merged.id = merged.id || ('char_' + Date.now());
+            merged.abilities = Object.assign({}, base.abilities, (raw && raw.abilities) || {});
+            merged.saveProfs = Object.assign({}, base.saveProfs, (raw && raw.saveProfs) || {});
+            merged.skillProfs = Object.assign({}, (raw && raw.skillProfs) || {});
+            merged.hp = Object.assign({}, base.hp, (raw && raw.hp) || {});
+            merged.deathSaves = {
+                success: Array.isArray(raw?.deathSaves?.success) ? raw.deathSaves.success.slice(0, 3) : [false, false, false],
+                fail: Array.isArray(raw?.deathSaves?.fail) ? raw.deathSaves.fail.slice(0, 3) : [false, false, false]
+            };
+            merged.coins = Object.assign({}, base.coins, (raw && raw.coins) || {});
+            merged.rp = Object.assign({}, base.rp, (raw && raw.rp) || {});
+            merged.attacks = Array.isArray(raw?.attacks) ? raw.attacks : [];
+            merged.equipment = Array.isArray(raw?.equipment) ? raw.equipment : [];
+            merged.features = Array.isArray(raw?.features) ? raw.features : [];
+            merged.spells = Array.isArray(raw?.spells) ? raw.spells : [];
+            merged.spellSlots = Array.isArray(raw?.spellSlots) && raw.spellSlots.length === 9
+                ? raw.spellSlots
+                : Array.from({ length: 9 }, (_, i) => (raw?.spellSlots?.[i] || { max: 0, used: 0 }));
+            return merged;
+        }
+
+        function loadSavedCharactersFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                savedCharacters = raw ? JSON.parse(raw).map(ensureCharacterStructure) : [];
+            } catch (_) { savedCharacters = []; }
+        }
+
+        function persistCurrentCharacter() {
+            if (!currentCharacter) return;
+            const idx = savedCharacters.findIndex(c => c.id === currentCharacter.id);
+            if (idx >= 0) savedCharacters[idx] = currentCharacter;
+            else savedCharacters.push(currentCharacter);
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(savedCharacters));
+                localStorage.setItem(ACTIVE_CHAR_KEY, currentCharacter.id);
+            } catch (_) {}
+            refreshSavedCharactersSelect();
+        }
+
+        function refreshSavedCharactersSelect() {
+            const sel = document.getElementById('saved-chars-select');
+            if (!sel) return;
+            sel.innerHTML = `<option value="" disabled>Mes personnages (${savedCharacters.length})</option>` +
+                savedCharacters.map(c => `<option value="${escapeHtml(c.id)}" ${currentCharacter && c.id === currentCharacter.id ? 'selected' : ''}>${escapeHtml(c.name)} (Niv. ${c.level})</option>`).join('');
+        }
+
+        function switchSavedCharacter(id) {
+            const found = savedCharacters.find(c => c.id === id);
+            if (found) loadCharacterIntoUI(found);
+        }
+
+        function loadDemoCharacter() { loadCharacterIntoUI(createZurvekPreset()); showToast('Fiche de Zurvek Voidcarve chargée.', 'success'); }
+        function loadDemoCasterCharacter() { loadCharacterIntoUI(createEsyPreset()); showToast('Fiche d\'Esy Allah Lekalbar chargée.', 'success'); }
+        function loadDemoMaelorCharacter() { loadCharacterIntoUI(createMaelorPreset()); showToast('Fiche de Maelor (Rôdeur) chargée.', 'success'); }
+        function createBlankCharacter() { loadCharacterIntoUI(createBlankPreset()); showToast('Nouvelle fiche vierge créée.', 'info'); }
+
+        function loadCharacterIntoUI(charObj) {
+            currentCharacter = ensureCharacterStructure(charObj);
+            populateClassDatalists();
+            renderAll();
+            persistCurrentCharacter();
+        }
+
+        function populateClassDatalists() {
+            const classList = document.getElementById('dnd-classes-list');
+            if (classList) classList.innerHTML = Object.keys(AIDEDD_CLASSES).map(c => `<option value="${escapeHtml(c)}">`).join('');
+            const subList = document.getElementById('dnd-subclasses-list');
+            const clsInfo = AIDEDD_CLASSES[currentCharacter?.class];
+            if (subList) subList.innerHTML = clsInfo && clsInfo.subclasses ? Object.keys(clsInfo.subclasses).map(s => `<option value="${escapeHtml(s)}">`).join('') : '';
+        }
+
+        function renderAll() {
+            if (!currentCharacter) return;
+            const c = currentCharacter;
+            const prof = getProficiencyBonus(c.level);
+
+            document.getElementById('field-name').value = c.name || '';
+            document.getElementById('field-class').value = c.class || '';
+            document.getElementById('field-subclass').value = c.subclass || '';
+            document.getElementById('field-level').value = c.level || 1;
+            document.getElementById('field-background').value = c.background || '';
+            document.getElementById('field-playerName').value = c.playerName || '';
+            document.getElementById('field-race').value = c.race || '';
+            document.getElementById('field-alignment').value = c.alignment || '';
+            document.getElementById('field-xp').value = c.xp || '0';
+
+            document.getElementById('header-prof-bonus').textContent = formatSigned(prof);
+            document.getElementById('prof-bonus-box').textContent = formatSigned(prof);
+            document.getElementById('header-tier-badge').innerHTML = `${getTierLabel(c.level)} • Maîtrise <strong id="header-prof-bonus" class="text-red-800">${formatSigned(prof)}</strong>`;
+
+            const inspBtn = document.getElementById('btn-inspiration');
+            if (inspBtn) {
+                inspBtn.className = c.inspiration
+                    ? 'shrink-0 w-9 h-9 rounded-full border-2 border-amber-500 bg-amber-400 text-zinc-950 flex items-center justify-center font-bold text-sm shadow transition'
+                    : 'shrink-0 w-9 h-9 rounded-full border-2 border-zinc-400 bg-zinc-100 text-zinc-400 flex items-center justify-center font-bold text-sm transition';
+            }
+
+            updateXpVisuals();
+            renderAbilities();
+            renderSavingThrows();
+            renderSkills();
+            renderCombatAndEquipment();
+            renderTraitsAndFeatures();
+            renderBioAndSpells();
+        }
+
+        function renderAbilities() {
+            const container = document.getElementById('abilities-column');
+            container.innerHTML = ABILITIES.map(ab => {
+                const score = currentCharacter.abilities[ab.key] ?? 10;
+                const mod = getAbilityMod(score);
+                return `
+                    <div class="r20-ability-card">
+                        <button type="button" onclick="rollAbilityCheck('${ab.key}')" class="rollable-btn text-[9px] font-extrabold uppercase tracking-wider text-zinc-700 w-full">${ab.label}</button>
+                        <input type="number" min="1" max="30" value="${score}" oninput="updateAbility('${ab.key}', this.value)"
+                            class="r20-input w-full text-center font-extrabold text-xl text-zinc-900 mt-0.5 mb-1">
+                        <button type="button" onclick="rollAbilityCheck('${ab.key}')" class="r20-ability-oval rollable-btn">${formatSigned(mod)}</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderSavingThrows() {
+            const prof = getProficiencyBonus(currentCharacter.level);
+            const container = document.getElementById('saving-throws-list');
+            container.innerHTML = ABILITIES.map(ab => {
+                const isProf = !!currentCharacter.saveProfs[ab.key];
+                const total = getAbilityMod(currentCharacter.abilities[ab.key]) + (isProf ? prof : 0);
+                return `
+                    <div class="flex items-center justify-between text-xs py-0.5">
+                        <label class="flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" ${isProf ? 'checked' : ''} onchange="toggleSaveProf('${ab.key}', this.checked)" class="accent-red-800 w-3 h-3">
+                            <button type="button" onclick="rollSavingThrow('${ab.key}')" class="rollable-btn font-medium text-zinc-800 text-left">${ab.label.charAt(0) + ab.label.slice(1).toLowerCase()}</button>
+                        </label>
+                        <button type="button" onclick="rollSavingThrow('${ab.key}')" class="rollable-btn font-bold text-zinc-900">${formatSigned(total)}</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderSkills() {
+            const prof = getProficiencyBonus(currentCharacter.level);
+            const container = document.getElementById('skills-list');
+            container.innerHTML = SKILLS.map(sk => {
+                const rank = currentCharacter.skillProfs[sk.key] || 0;
+                const total = getAbilityMod(currentCharacter.abilities[sk.ability]) + (rank * prof);
+                const badge = rank === 2 ? '★★' : (rank === 1 ? '●' : '○');
+                const shortAb = ABILITIES.find(a => a.key === sk.ability)?.short || '';
+                return `
+                    <div class="flex items-center justify-between text-xs py-0.5 border-b border-zinc-100 last:border-none">
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="cycleSkillProf('${sk.key}')" title="Cliquer pour changer maîtrise / expertise"
+                                class="text-[11px] font-bold ${rank > 0 ? 'text-red-800' : 'text-zinc-400'} w-4 text-center">${badge}</button>
+                            <button type="button" onclick="rollSkillCheck('${sk.key}')" class="rollable-btn text-zinc-800 font-medium text-left">
+                                ${sk.label} <span class="text-[10px] text-zinc-400">(${shortAb})</span>
+                            </button>
+                        </div>
+                        <button type="button" onclick="rollSkillCheck('${sk.key}')" class="rollable-btn font-bold text-zinc-900">${formatSigned(total)}</button>
+                    </div>
+                `;
+            }).join('');
+
+            const percRank = currentCharacter.skillProfs['perception'] || 0;
+            const passivePerc = 10 + getAbilityMod(currentCharacter.abilities.wis) + (percRank * prof);
+            document.getElementById('passive-perception-val').textContent = passivePerc;
+        }
+
+        function renderCombatAndEquipment() {
+            const c = currentCharacter;
+            document.getElementById('field-ac').value = c.ac ?? 10;
+            document.getElementById('initiative-display').textContent = formatSigned(getAbilityMod(c.abilities.dex));
+            document.getElementById('field-speed').value = c.speed || '9 m';
+            document.getElementById('field-hp-max').value = c.hp.max ?? 10;
+            document.getElementById('field-hp-current').value = c.hp.current ?? 10;
+            document.getElementById('field-hp-temp').value = c.hp.temp ?? 0;
+
+            const pct = c.hp.max > 0 ? Math.max(0, Math.min(100, Math.round((c.hp.current / c.hp.max) * 100))) : 0;
+            document.getElementById('hp-bar-fill').style.width = pct + '%';
+
+            document.getElementById('field-hitDiceTotal').value = c.hitDiceTotal || '';
+            document.getElementById('field-hitDiceCurrent').value = c.hitDiceCurrent || '';
+
+            const succBoxes = document.querySelectorAll('#death-saves-success input');
+            succBoxes.forEach((box, i) => box.checked = !!c.deathSaves.success[i]);
+            const failBoxes = document.querySelectorAll('#death-saves-fail input');
+            failBoxes.forEach((box, i) => box.checked = !!c.deathSaves.fail[i]);
+
+            document.getElementById('attacks-list').innerHTML = c.attacks.map((atk, idx) => `
+                <div class="grid grid-cols-12 gap-1 items-center py-1 text-xs">
+                    <input type="text" value="${escapeHtml(atk.name)}" oninput="updateAttack(${idx}, 'name', this.value)" class="r20-input col-span-5 font-semibold text-zinc-900" placeholder="Arme / Sort">
+                    <button type="button" onclick="rollAttack(${idx})" class="rollable-btn col-span-2 font-extrabold text-red-800 text-center bg-red-50 rounded py-0.5">${escapeHtml(atk.bonus || '+0')}</button>
+                    <input type="text" value="${escapeHtml(atk.damage)}" oninput="updateAttack(${idx}, 'damage', this.value)" class="r20-input col-span-4 text-zinc-700" placeholder="1d8+3">
+                    <button type="button" onclick="removeAttack(${idx})" class="no-print col-span-1 text-zinc-400 hover:text-red-700 text-center font-bold">✕</button>
+                </div>
+            `).join('');
+
+            ['cp', 'sp', 'ep', 'gp', 'pp'].forEach(coin => {
+                const el = document.getElementById('coin-' + coin);
+                if (el) el.value = c.coins[coin] ?? 0;
+            });
+
+            document.getElementById('equipment-list').innerHTML = c.equipment.map((item, idx) => `
+                <div class="flex items-center justify-between gap-1 text-xs border-b border-zinc-100 pb-0.5">
+                    <input type="number" min="0" value="${item.qty ?? 1}" oninput="updateEquipment(${idx}, 'qty', this.value)" class="r20-input w-9 text-center font-bold text-zinc-700">
+                    <input type="text" value="${escapeHtml(item.name)}" oninput="updateEquipment(${idx}, 'name', this.value)" class="r20-input flex-1 text-zinc-800" placeholder="Objet">
+                    <button type="button" onclick="removeEquipment(${idx})" class="no-print text-zinc-400 hover:text-red-700 px-1">✕</button>
+                </div>
+            `).join('');
+
+            document.getElementById('field-proficiencies').value = c.proficiencies || '';
+        }
+
+        function renderTraitsAndFeatures() {
+            const c = currentCharacter;
+            document.getElementById('field-rp-traits').value = c.rp.traits || '';
+            document.getElementById('field-rp-ideals').value = c.rp.ideals || '';
+            document.getElementById('field-rp-bonds').value = c.rp.bonds || '';
+            document.getElementById('field-rp-flaws').value = c.rp.flaws || '';
+
+            document.getElementById('features-list').innerHTML = c.features.map((feat, idx) => `
+                <div class="bg-zinc-50 border border-zinc-200 rounded-lg p-2 text-xs">
+                    <div class="flex items-center justify-between gap-1">
+                        <input type="text" value="${escapeHtml(feat.name)}" oninput="updateFeature(${idx}, 'name', this.value)" class="r20-input font-extrabold text-zinc-900 flex-1" placeholder="Nom de la capacité">
+                        <input type="text" value="${escapeHtml(feat.source || '')}" oninput="updateFeature(${idx}, 'source', this.value)" class="r20-input text-[10px] font-semibold text-red-800 text-right w-28" placeholder="Source">
+                        <button type="button" onclick="removeFeature(${idx})" class="no-print text-zinc-400 hover:text-red-700 ml-1">✕</button>
+                    </div>
+                    <textarea rows="2" oninput="updateFeature(${idx}, 'desc', this.value)" class="r20-input w-full text-[11px] text-zinc-700 mt-1 leading-snug resize-y" placeholder="Description...">${escapeHtml(feat.desc || '')}</textarea>
+                </div>
+            `).join('');
+        }
+
+        function renderBioAndSpells() {
+            const c = currentCharacter;
+            document.getElementById('field-appearance').value = c.appearance || '';
+            document.getElementById('field-backstory').value = c.backstory || '';
+            document.getElementById('field-spellcastingClass').value = c.spellcastingClass || '';
+            document.getElementById('field-spellAbility').value = c.spellAbility || 'none';
+
+            const prof = getProficiencyBonus(c.level);
+            if (c.spellAbility && c.spellAbility !== 'none') {
+                const mod = getAbilityMod(c.abilities[c.spellAbility]);
+                document.getElementById('spell-save-dc').textContent = 8 + prof + mod;
+                document.getElementById('spell-attack-bonus').textContent = formatSigned(prof + mod);
+            } else {
+                document.getElementById('spell-save-dc').textContent = '—';
+                document.getElementById('spell-attack-bonus').textContent = '—';
+            }
+
+            document.getElementById('spell-slots-grid').innerHTML = c.spellSlots.map((slot, idx) => `
+                <div class="r20-box p-1.5 text-center">
+                    <div class="text-[9px] font-extrabold uppercase text-zinc-500">Niv. ${idx + 1}</div>
+                    <div class="flex items-center justify-center gap-0.5 mt-1 text-xs">
+                        <input type="number" min="0" max="9" value="${slot.used}" oninput="updateSpellSlot(${idx}, 'used', this.value)" class="r20-input w-6 text-center font-bold text-red-800" title="Utilisés">
+                        <span>/</span>
+                        <input type="number" min="0" max="9" value="${slot.max}" oninput="updateSpellSlot(${idx}, 'max', this.value)" class="r20-input w-6 text-center font-bold text-zinc-900" title="Total">
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('spells-list').innerHTML = c.spells.map((sp, idx) => `
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-zinc-50 border border-zinc-200 rounded-lg p-2 text-xs">
+                    <select onchange="updateSpell(${idx}, 'level', this.value)" class="r20-input font-bold text-red-900 w-20">
+                        <option value="0" ${sp.level == 0 ? 'selected' : ''}>Tour</option>
+                        ${[1,2,3,4,5,6,7,8,9].map(l => `<option value="${l}" ${sp.level == l ? 'selected' : ''}>Niv. ${l}</option>`).join('')}
+                    </select>
+                    <input type="text" value="${escapeHtml(sp.name)}" oninput="updateSpell(${idx}, 'name', this.value)" class="r20-input font-bold text-zinc-900 flex-1" placeholder="Nom du sort">
+                    <input type="text" value="${escapeHtml(sp.school || '')}" oninput="updateSpell(${idx}, 'school', this.value)" class="r20-input text-zinc-500 w-28" placeholder="École">
+                    <input type="text" value="${escapeHtml(sp.notes || '')}" oninput="updateSpell(${idx}, 'notes', this.value)" class="r20-input text-zinc-700 w-full sm:w-56" placeholder="Effet / Portée">
+                    <button type="button" onclick="removeSpell(${idx})" class="no-print text-zinc-400 hover:text-red-700 font-bold">✕</button>
+                </div>
+            `).join('');
+        }
+
+        function updateField(field, value) { currentCharacter[field] = value; persistCurrentCharacter(); }
+        function updateNumberField(field, value) { currentCharacter[field] = parseInt(value, 10) || 0; persistCurrentCharacter(); }
+
+        function updateClass(val) {
+            currentCharacter.class = val;
+            populateClassDatalists();
+            const clsData = AIDEDD_CLASSES[val];
+            if (clsData) {
+                currentCharacter.hitDiceTotal = `${currentCharacter.level}${clsData.hitDie}`;
+                currentCharacter.spellAbility = clsData.spellAbility;
+                if (clsData.spellAbility !== 'none') currentCharacter.spellcastingClass = val;
+                applyClassProgression(currentCharacter.level);
+            }
+            renderAll();
+            persistCurrentCharacter();
+        }
+
+        function updateSubclass(val) {
+            currentCharacter.subclass = val;
+            applyClassProgression(currentCharacter.level);
+            renderAll();
+            persistCurrentCharacter();
+        }
+
+        function updateLevel(val) {
+            const newLvl = Math.max(1, Math.min(20, parseInt(val, 10) || 1));
+            currentCharacter.level = newLvl;
+            const clsData = AIDEDD_CLASSES[currentCharacter.class];
+            if (clsData) currentCharacter.hitDiceTotal = `${newLvl}${clsData.hitDie}`;
+            applyClassProgression(newLvl);
+            renderAll();
+            persistCurrentCharacter();
+        }
+
+        function applyClassProgression(lvl) {
+            const clsData = AIDEDD_CLASSES[currentCharacter.class];
+            if (!clsData) return;
+            for (let l = 1; l <= lvl; l++) {
+                (clsData.featuresByLevel[l] || []).forEach(f => {
+                    if (!currentCharacter.features.some(ef => ef.name === f.name)) currentCharacter.features.push({ ...f });
+                });
+                const subData = clsData.subclasses?.[currentCharacter.subclass];
+                if (subData && subData[l]) {
+                    subData[l].forEach(sf => {
+                        if (!currentCharacter.features.some(ef => ef.name === sf.name)) currentCharacter.features.push({ ...sf });
+                    });
+                }
+            }
+            let slotTable = null;
+            if (clsData.casterType === 'full') slotTable = FULL_CASTER_SLOTS[lvl];
+            else if (clsData.casterType === 'half') slotTable = HALF_CASTER_SLOTS[lvl];
+            if (slotTable) {
+                slotTable.forEach((maxSlots, i) => { currentCharacter.spellSlots[i].max = maxSlots; });
+            }
+        }
+
+        function updateXp(val) {
+            currentCharacter.xp = val;
+            const numericXp = parseInt(String(val).replace(/\D/g, ''), 10) || 0;
+            let reachedLvl = 1;
+            for (let l = 20; l >= 1; l--) {
+                if (numericXp >= AIDEDD_XP_TABLE[l]) { reachedLvl = l; break; }
+            }
+            if (reachedLvl > currentCharacter.level) {
+                currentCharacter.level = reachedLvl;
+                applyClassProgression(reachedLvl);
+                renderAll();
+                showToast(`Niveau ${reachedLvl} atteint !`, 'success');
+            } else {
+                updateXpVisuals();
+            }
+            persistCurrentCharacter();
+        }
+
+        function updateXpVisuals() {
+            const lvl = currentCharacter.level || 1;
+            const numericXp = parseInt(String(currentCharacter.xp).replace(/\D/g, ''), 10) || 0;
+            const curFloor = AIDEDD_XP_TABLE[lvl] || 0;
+            const nextCeil = AIDEDD_XP_TABLE[Math.min(20, lvl + 1)] || curFloor;
+            const label = document.getElementById('xp-next-label');
+            const bar = document.getElementById('xp-progress-bar');
+            if (lvl >= 20) {
+                if (label) label.textContent = 'Niv. Max';
+                if (bar) bar.style.width = '100%';
+            } else {
+                if (label) label.textContent = `/ ${nextCeil}`;
+                const pct = nextCeil > curFloor ? Math.max(0, Math.min(100, Math.round(((numericXp - curFloor) / (nextCeil - curFloor)) * 100))) : 0;
+                if (bar) bar.style.width = pct + '%';
+            }
+        }
+
+        function toggleInspiration() { currentCharacter.inspiration = !currentCharacter.inspiration; renderAll(); persistCurrentCharacter(); }
+        function updateAbility(key, val) { currentCharacter.abilities[key] = parseInt(val, 10) || 10; renderAll(); persistCurrentCharacter(); }
+        function toggleSaveProf(key, checked) { currentCharacter.saveProfs[key] = checked; renderSavingThrows(); persistCurrentCharacter(); }
+        function cycleSkillProf(key) {
+            const cur = currentCharacter.skillProfs[key] || 0;
+            currentCharacter.skillProfs[key] = (cur + 1) % 3;
+            renderSkills();
+            persistCurrentCharacter();
+        }
+
+        function updateHp(part, val) {
+            currentCharacter.hp[part] = parseInt(val, 10) || 0;
+            renderCombatAndEquipment();
+            persistCurrentCharacter();
+        }
+
+        function adjustHp(delta) {
+            currentCharacter.hp.current = Math.max(0, Math.min(currentCharacter.hp.max, (currentCharacter.hp.current || 0) + delta));
+            renderCombatAndEquipment();
+            persistCurrentCharacter();
+        }
+
+        function toggleDeathSave(type, idx, checked) { currentCharacter.deathSaves[type][idx] = checked; persistCurrentCharacter(); }
+        function addAttack() { currentCharacter.attacks.push({ name: 'Nouvelle attaque', bonus: '+2', damage: '1d6' }); renderCombatAndEquipment(); persistCurrentCharacter(); }
+        function updateAttack(idx, field, val) { currentCharacter.attacks[idx][field] = val; persistCurrentCharacter(); }
+        function removeAttack(idx) { currentCharacter.attacks.splice(idx, 1); renderCombatAndEquipment(); persistCurrentCharacter(); }
+
+        function updateCoin(coin, val) { currentCharacter.coins[coin] = parseInt(val, 10) || 0; persistCurrentCharacter(); }
+        function addEquipment() { currentCharacter.equipment.push({ name: 'Nouvel objet', qty: 1 }); renderCombatAndEquipment(); persistCurrentCharacter(); }
+        function updateEquipment(idx, field, val) { currentCharacter.equipment[idx][field] = field === 'qty' ? (parseInt(val, 10) || 0) : val; persistCurrentCharacter(); }
+        function removeEquipment(idx) { currentCharacter.equipment.splice(idx, 1); renderCombatAndEquipment(); persistCurrentCharacter(); }
+
+        function updateRp(field, val) { currentCharacter.rp[field] = val; persistCurrentCharacter(); }
+        function addFeature() { currentCharacter.features.push({ name: 'Nouvelle capacité', source: 'Classe', desc: '' }); renderTraitsAndFeatures(); persistCurrentCharacter(); }
+        function updateFeature(idx, field, val) { currentCharacter.features[idx][field] = val; persistCurrentCharacter(); }
+        function removeFeature(idx) { currentCharacter.features.splice(idx, 1); renderTraitsAndFeatures(); persistCurrentCharacter(); }
+
+        function updateSpellAbility(val) { currentCharacter.spellAbility = val; renderBioAndSpells(); persistCurrentCharacter(); }
+        function updateSpellSlot(idx, field, val) { currentCharacter.spellSlots[idx][field] = parseInt(val, 10) || 0; persistCurrentCharacter(); }
+        function addSpell() { currentCharacter.spells.push({ level: 1, name: 'Nouveau sort', school: 'Évocation', notes: '' }); renderBioAndSpells(); persistCurrentCharacter(); }
+        function updateSpell(idx, field, val) { currentCharacter.spells[idx][field] = field === 'level' ? (parseInt(val, 10) || 0) : val; persistCurrentCharacter(); }
+        function removeSpell(idx) { currentCharacter.spells.splice(idx, 1); renderBioAndSpells(); persistCurrentCharacter(); }
+
+        function takeShortRest() { showToast('Repos court effectué : dépensez vos dés de vie pour récupérer des PV.', 'info'); }
+        function takeLongRest() {
+            currentCharacter.hp.current = currentCharacter.hp.max;
+            currentCharacter.hitDiceCurrent = currentCharacter.hitDiceTotal;
+            currentCharacter.deathSaves = { success: [false, false, false], fail: [false, false, false] };
+            currentCharacter.spellSlots.forEach(s => s.used = 0);
+            renderAll();
+            persistCurrentCharacter();
+            showToast('Repos long terminé : PV, dés de vie et emplacements de sorts restaurés !', 'success');
+        }
+
+        function setRollMode(mode) {
+            rollMode = mode;
+            ['normal', 'adv', 'dis'].forEach(m => {
+                const btn = document.getElementById('roll-mode-' + m);
+                if (btn) btn.setAttribute('aria-pressed', m === mode ? 'true' : 'false');
+            });
+        }
+
+        function rollD20WithMod(label, mod) {
+            const r1 = Math.floor(Math.random() * 20) + 1;
+            const r2 = Math.floor(Math.random() * 20) + 1;
+            let chosen = r1;
+            let detail = `${r1}`;
+            if (rollMode === 'adv') { chosen = Math.max(r1, r2); detail = `max(${r1}, ${r2})`; }
+            else if (rollMode === 'dis') { chosen = Math.min(r1, r2); detail = `min(${r1}, ${r2})`; }
+            const total = chosen + mod;
+            const crit = chosen === 20 ? ' 🎯 CRITIQUE !' : (chosen === 1 ? ' 💀 ÉCHEC CRITIQUE' : '');
+            appendDiceLog(`<strong>${escapeHtml(label)}</strong> : <span class="text-amber-300 font-extrabold text-sm">${total}</span> (${detail} ${formatSigned(mod)})${crit}`);
+        }
+
+        function quickRoll(sides) {
+            const res = Math.floor(Math.random() * sides) + 1;
+            appendDiceLog(`<strong>d${sides}</strong> : <span class="text-amber-300 font-extrabold text-sm">${res}</span>`);
+        }
+
+        function rollAbilityCheck(key) {
+            const ab = ABILITIES.find(a => a.key === key);
+            rollD20WithMod(`Test ${ab.label}`, getAbilityMod(currentCharacter.abilities[key]));
+        }
+
+        function rollSavingThrow(key) {
+            const ab = ABILITIES.find(a => a.key === key);
+            const prof = currentCharacter.saveProfs[key] ? getProficiencyBonus(currentCharacter.level) : 0;
+            rollD20WithMod(`Sauvegarde ${ab.label}`, getAbilityMod(currentCharacter.abilities[key]) + prof);
+        }
+
+        function rollSkillCheck(key) {
+            const sk = SKILLS.find(s => s.key === key);
+            const rank = currentCharacter.skillProfs[key] || 0;
+            const mod = getAbilityMod(currentCharacter.abilities[sk.ability]) + rank * getProficiencyBonus(currentCharacter.level);
+            rollD20WithMod(sk.label, mod);
+        }
+
+        function rollInitiative() { rollD20WithMod('Initiative', getAbilityMod(currentCharacter.abilities.dex)); }
+
+        function rollAttack(idx) {
+            const atk = currentCharacter.attacks[idx];
+            const bonus = parseInt(String(atk.bonus).replace(/[^\d-]/g, ''), 10) || 0;
+            rollD20WithMod(`Attaque : ${atk.name}`, bonus);
+        }
+
+        function appendDiceLog(html) {
+            const log = document.getElementById('dice-log');
+            if (!log) return;
+            const entry = document.createElement('div');
+            entry.className = 'border-b border-zinc-800 pb-1';
+            entry.innerHTML = html;
+            log.prepend(entry);
+            if (window.innerWidth < 1024) {
+                document.getElementById('dice-tray').classList.remove('hidden');
+            }
+        }
+
+        function toggleEditMode() {
+            isEditMode = !isEditMode;
+            const sheet = document.getElementById('sheet-container');
+            sheet.classList.toggle('edit-mode', isEditMode);
+            document.getElementById('edit-mode-label').textContent = `Mode Édition : ${isEditMode ? 'ON' : 'OFF'}`;
+            document.getElementById('edit-mode-label-mobile').textContent = isEditMode ? 'Édit' : 'Lecture';
+        }
+
+        function switchSheetTab(tab) {
+            ['core', 'bio', 'spells'].forEach(t => {
+                document.getElementById('sheet-tab-' + t).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById('tab-btn-' + t);
+                if (btn) btn.className = t === tab
+                    ? 'r20-tab-active text-xs font-extrabold uppercase tracking-wider px-3.5 py-1.5 rounded-t-lg border transition'
+                    : 'r20-tab-inactive text-xs font-extrabold uppercase tracking-wider px-3.5 py-1.5 rounded-t-lg border transition';
+            });
+        }
+
+        function switchMobileSection(sec) {
+            ['stats', 'combat', 'traits', 'spells'].forEach(s => {
+                const btn = document.getElementById('mnav-' + s);
+                if (btn) btn.className = s === sec
+                    ? 'flex flex-col items-center justify-center py-1.5 rounded-lg text-red-400 bg-zinc-900 font-bold text-[10px]'
+                    : 'flex flex-col items-center justify-center py-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 font-semibold text-[10px]';
+            });
+            if (sec === 'spells') {
+                document.getElementById('sheet-tab-core').classList.add('hidden');
+                document.getElementById('sheet-tab-spells').classList.remove('hidden');
+            } else {
+                document.getElementById('sheet-tab-spells').classList.add('hidden');
+                document.getElementById('sheet-tab-core').classList.remove('hidden');
+                ['stats', 'combat', 'traits'].forEach(col => {
+                    document.getElementById('mobile-col-' + col).classList.toggle('mobile-section-hidden', col !== sec);
+                });
+            }
+        }
+
+        function toggleMobileMenu() { document.getElementById('mobile-actions-menu').classList.toggle('hidden'); }
+        function toggleMobileDiceTray() { document.getElementById('dice-tray').classList.toggle('hidden'); }
+        function toggleImportDrawer() { document.getElementById('import-drawer').classList.toggle('hidden'); }
+
+        function exportCurrentJson() {
+            const blob = new Blob([JSON.stringify(currentCharacter, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${(currentCharacter.name || 'personnage').replace(/\s+/g, '_')}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function handleFileSelect(e) {
+            const file = e.target.files?.[0];
+            if (file) processImportedFile(file);
+        }
+
+        function handleFileDrop(e) {
+            e.preventDefault();
+            const file = e.dataTransfer?.files?.[0];
+            if (file) processImportedFile(file);
+        }
+
+        async function processImportedFile(file) {
+            const text = await file.text();
+            parseAndLoadRawText(text, file.name);
+        }
+
+        function importFromTextarea() {
+            const text = document.getElementById('paste-import-area').value;
+            if (text.trim()) parseAndLoadRawText(text, 'texte_colle');
+        }
+
+        function parseAndLoadRawText(text, fileName) {
+            try {
+                const parsed = JSON.parse(text);
+                if (parsed && Array.isArray(parsed.pages) && text.includes('Maelor')) {
+                    loadDemoMaelorCharacter();
+                    return;
+                }
+                if (parsed && (parsed.name || parsed.abilities)) {
+                    parsed.id = 'import_' + Date.now();
+                    loadCharacterIntoUI(parsed);
+                    showToast(`Personnage "${parsed.name}" importé !`, 'success');
+                    return;
+                }
+            } catch (_) {}
+
+            const blank = createBlankPreset();
+            blank.name = fileName.replace(/\.[^/.]+$/, '');
+            blank.backstory = text.slice(0, 4000);
+            loadCharacterIntoUI(blank);
+            showToast('Texte importé dans la fiche.', 'info');
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = type === 'success' ? 'bg-emerald-900 border-emerald-600 text-emerald-100' : 'bg-zinc-900 border-zinc-700 text-zinc-100';
+            const el = document.createElement('div');
+            el.className = `border px-3.5 py-2.5 rounded-xl shadow-xl text-xs font-semibold ${colors}`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSavedCharactersFromStorage();
+            let activeId = null;
+            try { activeId = localStorage.getItem(ACTIVE_CHAR_KEY); } catch (_) {}
+            const found = savedCharacters.find(c => c.id === activeId) || savedCharacters[0];
+            if (found) loadCharacterIntoUI(found);
+            else loadDemoCharacter();
+        });
+    </script>
+</body>
+</html>
