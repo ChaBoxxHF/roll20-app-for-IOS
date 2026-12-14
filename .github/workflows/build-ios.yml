@@ -1,0 +1,52 @@
+name: Build roll20-app iOS
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/build-ios.yml'
+  pull_request:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/build-ios.yml'
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Récupérer les fichiers du dépôt
+        uses: actions/checkout@v4
+
+      - name: Version de Xcode utilisée
+        run: xcodebuild -version
+
+      - name: Compiler l'application iOS (non signée)
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project VTTVault.xcodeproj \
+            -scheme VTTVault \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Empaqueter l'IPA non signée
+        working-directory: ios
+        run: |
+          rm -rf Payload VTTVault-unsigned.ipa
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/VTTVault.app Payload/
+          zip -qry VTTVault-unsigned.ipa Payload
+
+      - name: Publier l'IPA téléchargeable
+        uses: actions/upload-artifact@v4
+        with:
+          name: roll20-app-iOS-IPA-non-signee
+          path: ios/VTTVault-unsigned.ipa

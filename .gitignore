@@ -13,3 +13,11 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# iOS / Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
+/ios/build/
+/ios/Payload/
+*.ipa
