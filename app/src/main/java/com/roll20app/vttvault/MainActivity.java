@@ -32,6 +32,9 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -57,6 +60,7 @@ public class MainActivity extends AppCompatActivity {
 
     private final List<CharacterSheet> savedCharacters = new ArrayList<>();
     private CharacterSheet currentCharacter;
+    private OnlineCompendiumSync.CompendiumBundle compendiumBundle;
     private boolean isEditMode = true;
     private String activeMobileTab = "stats";
     private boolean isBindingUI = false;
@@ -114,6 +118,7 @@ public class MainActivity extends AppCompatActivity {
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         window.setStatusBarColor(R20UiFactory.COLOR_BG_DARK);
 
+        compendiumBundle = OnlineCompendiumSync.loadCachedOrFallback(this);
         diceTray = new DiceTrayDialog(this);
         setupActivityLaunchers();
         buildRootLayout();
@@ -139,6 +144,18 @@ public class MainActivity extends AppCompatActivity {
         loadCharacterIntoUI(initial);
         switchMobileTab("stats");
 
+        OnlineCompendiumSync.syncFromOpen5e(this, new OnlineCompendiumSync.SyncCallback() {
+            @Override
+            public void onSuccess(OnlineCompendiumSync.CompendiumBundle bundle) {
+                compendiumBundle = bundle;
+            }
+
+            @Override
+            public void onError(String message) {
+                // Garde le cache local ou la base de secours hors ligne
+            }
+        });
+
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -149,24 +166,31 @@ public class MainActivity extends AppCompatActivity {
 
     private void setupActivityLaunchers() {
         importLauncher = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> {
-                if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
-                    Uri uri = result.getData().getData();
-                    if (uri != null) importFileFromUri(uri);
-                }
-            }
-        );
-        exportLauncher = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> {
-                if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
-                    Uri uri = result.getData().getData();
-                    if (uri != null && currentCharacter != null) {
-                        exportCharacterToUri(uri);
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                        Uri uri = result.getData().getData();
+                        if (uri != null) importFileFromUri(uri);
                     }
                 }
-            }
+        );
+        exportLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                        Uri uri = result.getData().getData();
+                        if (uri != null && currentCharacter != null) {
+                            JSONObject json = currentCharacter.toJson();
+                            String formatted;
+                            try {
+                                formatted = json.toString(2);
+                            } catch (JSONException e) {
+                                formatted = json.toString();
+                            }
+                            writeTextToUri(uri, formatted);
+                        }
+                    }
+                }
         );
     }
 
@@ -175,17 +199,25 @@ public class MainActivity extends AppCompatActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(R20UiFactory.COLOR_BG_DARK);
 
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+            );
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return windowInsets;
+        });
+
         root.addView(buildTopHeader());
 
         ScrollView scrollView = new ScrollView(this);
         scrollView.setFillViewport(true);
         LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
 
         LinearLayout paperWrapper = new LinearLayout(this);
         paperWrapper.setOrientation(LinearLayout.VERTICAL);
         paperWrapper.setPadding(R20UiFactory.dp(this, 8), R20UiFactory.dp(this, 8),
-            R20UiFactory.dp(this, 8), R20UiFactory.dp(this, 16));
+                R20UiFactory.dp(this, 8), R20UiFactory.dp(this, 16));
 
         LinearLayout sheet = R20UiFactory.createR20SheetContainer(this);
         sheet.addView(buildIdentityHeaderBlock());
@@ -213,7 +245,7 @@ public class MainActivity extends AppCompatActivity {
         header.setOrientation(LinearLayout.VERTICAL);
         header.setBackgroundColor(R20UiFactory.COLOR_HEADER_DARK);
         header.setPadding(R20UiFactory.dp(this, 10), R20UiFactory.dp(this, 8),
-            R20UiFactory.dp(this, 10), R20UiFactory.dp(this, 8));
+                R20UiFactory.dp(this, 10), R20UiFactory.dp(this, 8));
 
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
@@ -226,7 +258,7 @@ public class MainActivity extends AppCompatActivity {
         badgeD20.setGravity(Gravity.CENTER);
         badgeD20.setBackground(R20UiFactory.roundedBox(this, R20UiFactory.COLOR_R20_RED, 0xFFDC2626, 1, 8));
         LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(
-            R20UiFactory.dp(this, 32), R20UiFactory.dp(this, 32));
+                R20UiFactory.dp(this, 32), R20UiFactory.dp(this, 32));
         iconLp.rightMargin = R20UiFactory.dp(this, 8);
         row1.addView(badgeD20, iconLp);
 
@@ -253,7 +285,7 @@ public class MainActivity extends AppCompatActivity {
 
         Button btnMenu = R20UiFactory.createPillButton(this, "⋮", 0xFF27272A, Color.WHITE, 0xFF3F3F46);
         LinearLayout.LayoutParams menuLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         menuLp.leftMargin = R20UiFactory.dp(this, 6);
         btnMenu.setOnClickListener(v -> showQuickActionsDialog());
         row1.addView(btnMenu, menuLp);
@@ -264,7 +296,7 @@ public class MainActivity extends AppCompatActivity {
         row2.setOrientation(LinearLayout.HORIZONTAL);
         row2.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams r2Lp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         r2Lp.topMargin = R20UiFactory.dp(this, 6);
 
         spinnerCharacters = new Spinner(this);
@@ -286,7 +318,7 @@ public class MainActivity extends AppCompatActivity {
 
         Button btnImport = R20UiFactory.createPillButton(this, "Importer", R20UiFactory.COLOR_R20_RED, Color.WHITE, 0xFFDC2626);
         LinearLayout.LayoutParams impLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         impLp.leftMargin = R20UiFactory.dp(this, 6);
         btnImport.setOnClickListener(v -> triggerImportPicker());
         row2.addView(btnImport, impLp);
@@ -325,7 +357,7 @@ public class MainActivity extends AppCompatActivity {
             persistCurrentCharacter();
         });
         nameRow.addView(btnInspiration, new LinearLayout.LayoutParams(
-            R20UiFactory.dp(this, 36), R20UiFactory.dp(this, 36)));
+                R20UiFactory.dp(this, 36), R20UiFactory.dp(this, 36)));
         nameBox.addView(nameRow);
 
         LinearLayout tierRow = new LinearLayout(this);
@@ -438,7 +470,7 @@ public class MainActivity extends AppCompatActivity {
         lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
         lp.width = 0;
         lp.setMargins(R20UiFactory.dp(this, 3), R20UiFactory.dp(this, 4),
-            R20UiFactory.dp(this, 3), R20UiFactory.dp(this, 2));
+                R20UiFactory.dp(this, 3), R20UiFactory.dp(this, 2));
 
         EditText ed = R20UiFactory.createR20Input(this, label, InputType.TYPE_CLASS_TEXT, isEditMode, s -> {
             if (!isBindingUI) {
@@ -472,17 +504,17 @@ public class MainActivity extends AppCompatActivity {
             TextView[] outOval = new TextView[1];
 
             FrameLayout card = R20UiFactory.createAbilityCard(
-                this, label, 10, 0, isEditMode,
-                val -> {
-                    if (!isBindingUI) {
-                        currentCharacter.setAbility(key, val);
-                        refreshComputedStats();
-                        persistCurrentCharacter();
-                    }
-                },
-                () -> diceTray.rollD20WithMod("Test " + label,
-                    CharacterSheet.getAbilityMod(currentCharacter.getAbility(key))),
-                outScore, outOval
+                    this, label, 10, 0, isEditMode,
+                    val -> {
+                        if (!isBindingUI) {
+                            currentCharacter.setAbility(key, val);
+                            refreshComputedStats();
+                            persistCurrentCharacter();
+                        }
+                    },
+                    () -> diceTray.rollD20WithMod("Test " + label,
+                            CharacterSheet.getAbilityMod(currentCharacter.getAbility(key))),
+                    outScore, outOval
             );
             abilityInputs.put(key, outScore[0]);
             abilityModOvals.put(key, outOval[0]);
@@ -491,7 +523,7 @@ public class MainActivity extends AppCompatActivity {
             lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
             lp.width = 0;
             lp.setMargins(R20UiFactory.dp(this, 3), R20UiFactory.dp(this, 3),
-                R20UiFactory.dp(this, 3), R20UiFactory.dp(this, 3));
+                    R20UiFactory.dp(this, 3), R20UiFactory.dp(this, 3));
             abilitiesGrid.addView(card, lp);
         }
         col.addView(abilitiesGrid);
@@ -508,7 +540,7 @@ public class MainActivity extends AppCompatActivity {
         tvProfBox.setGravity(Gravity.CENTER);
         tvProfBox.setBackground(R20UiFactory.roundedBox(this, 0xFFFAFAFA, R20UiFactory.COLOR_BORDER, 1, 999));
         profRow.addView(tvProfBox, new LinearLayout.LayoutParams(
-            R20UiFactory.dp(this, 32), R20UiFactory.dp(this, 32)));
+                R20UiFactory.dp(this, 32), R20UiFactory.dp(this, 32)));
 
         TextView profLbl = new TextView(this);
         profLbl.setText("  BONUS DE MAÎTRISE");
@@ -552,7 +584,7 @@ public class MainActivity extends AppCompatActivity {
             valTv.setOnClickListener(v -> {
                 int mod = CharacterSheet.getAbilityMod(currentCharacter.getAbility(key));
                 int prof = Boolean.TRUE.equals(currentCharacter.saveProfs.get(key))
-                    ? CharacterSheet.getProficiencyBonus(currentCharacter.level) : 0;
+                        ? CharacterSheet.getProficiencyBonus(currentCharacter.level) : 0;
                 diceTray.rollD20WithMod("Sauvegarde " + label, mod + prof);
             });
             saveTotals.put(key, valTv);
@@ -621,7 +653,7 @@ public class MainActivity extends AppCompatActivity {
         tvPassivePerception.setGravity(Gravity.CENTER);
         tvPassivePerception.setBackground(R20UiFactory.roundedBox(this, 0xFFFAFAFA, 0xFF27272A, 2, 999));
         passRow.addView(tvPassivePerception, new LinearLayout.LayoutParams(
-            R20UiFactory.dp(this, 34), R20UiFactory.dp(this, 34)));
+                R20UiFactory.dp(this, 34), R20UiFactory.dp(this, 34)));
 
         TextView passLbl = new TextView(this);
         passLbl.setText("  SAGESSE PASSIVE (PERCEPTION)");
@@ -634,12 +666,12 @@ public class MainActivity extends AppCompatActivity {
 
         LinearLayout otherProfBox = R20UiFactory.createR20Box(this);
         etProficiencies = R20UiFactory.createR20Input(this, "ARMURE / ARME / OUTIL / LANGUE...",
-            InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE, isEditMode, s -> {
-                if (!isBindingUI) {
-                    currentCharacter.proficiencies = s;
-                    persistCurrentCharacter();
-                }
-            });
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE, isEditMode, s -> {
+                    if (!isBindingUI) {
+                        currentCharacter.proficiencies = s;
+                        persistCurrentCharacter();
+                    }
+                });
         etProficiencies.setMinLines(4);
         otherProfBox.addView(etProficiencies);
         R20UiFactory.addBoxFooterTitle(this, otherProfBox, "Autres maîtrises et langues");
@@ -659,7 +691,7 @@ public class MainActivity extends AppCompatActivity {
         acShield.setOrientation(LinearLayout.VERTICAL);
         acShield.setGravity(Gravity.CENTER);
         acShield.setPadding(R20UiFactory.dp(this, 6), R20UiFactory.dp(this, 8),
-            R20UiFactory.dp(this, 6), R20UiFactory.dp(this, 10));
+                R20UiFactory.dp(this, 6), R20UiFactory.dp(this, 10));
         acShield.setBackground(R20UiFactory.shieldDrawable(this));
         etAc = R20UiFactory.createR20Input(this, "10", InputType.TYPE_CLASS_NUMBER, isEditMode, s -> {
             if (!isBindingUI) {
@@ -688,7 +720,7 @@ public class MainActivity extends AppCompatActivity {
         tvInitiative.setTextColor(R20UiFactory.COLOR_INK);
         tvInitiative.setGravity(Gravity.CENTER);
         tvInitiative.setOnClickListener(v ->
-            diceTray.rollD20WithMod("Initiative", CharacterSheet.getAbilityMod(currentCharacter.getAbility("dex"))));
+                diceTray.rollD20WithMod("Initiative", CharacterSheet.getAbilityMod(currentCharacter.getAbility("dex"))));
         initBox.addView(tvInitiative);
         R20UiFactory.addBoxFooterTitle(this, initBox, "Initiative 🎲");
 
@@ -878,7 +910,7 @@ public class MainActivity extends AppCompatActivity {
             cCell.setGravity(Gravity.CENTER);
             cCell.setBackground(R20UiFactory.roundedBox(this, 0xFFFAFAFA, 0xFFA1A1AA, 1, 6));
             cCell.setPadding(R20UiFactory.dp(this, 2), R20UiFactory.dp(this, 2),
-                R20UiFactory.dp(this, 2), R20UiFactory.dp(this, 2));
+                    R20UiFactory.dp(this, 2), R20UiFactory.dp(this, 2));
 
             TextView cl = new TextView(this);
             cl.setText(cd[1]);
@@ -958,12 +990,12 @@ public class MainActivity extends AppCompatActivity {
     private EditText addRpCard(LinearLayout parent, String title, java.util.function.Consumer<String> setter) {
         LinearLayout box = R20UiFactory.createR20Box(this);
         EditText ed = R20UiFactory.createR20Input(this, title + "...",
-            InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE, isEditMode, s -> {
-                if (!isBindingUI) {
-                    setter.accept(s);
-                    persistCurrentCharacter();
-                }
-            });
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE, isEditMode, s -> {
+                    if (!isBindingUI) {
+                        setter.accept(s);
+                        persistCurrentCharacter();
+                    }
+                });
         ed.setMinLines(2);
         box.addView(ed);
         R20UiFactory.addBoxFooterTitle(this, box, title);
@@ -984,7 +1016,7 @@ public class MainActivity extends AppCompatActivity {
 
         spinnerSpellAbility = new Spinner(this);
         ArrayAdapter<String> spAdapter = new ArrayAdapter<>(this,
-            android.R.layout.simple_spinner_dropdown_item, new String[]{"none", "int", "wis", "cha"});
+                android.R.layout.simple_spinner_dropdown_item, new String[]{"none", "int", "wis", "cha"});
         spinnerSpellAbility.setAdapter(spAdapter);
         spinnerSpellAbility.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -1031,7 +1063,7 @@ public class MainActivity extends AppCompatActivity {
             cell.setGravity(Gravity.CENTER);
             cell.setBackground(R20UiFactory.roundedBox(this, 0xFFFAFAFA, R20UiFactory.COLOR_BORDER_LIGHT, 1, 6));
             cell.setPadding(R20UiFactory.dp(this, 4), R20UiFactory.dp(this, 4),
-                R20UiFactory.dp(this, 4), R20UiFactory.dp(this, 4));
+                    R20UiFactory.dp(this, 4), R20UiFactory.dp(this, 4));
 
             TextView lvlTv = new TextView(this);
             lvlTv.setText("NIV. " + (i + 1));
@@ -1077,7 +1109,7 @@ public class MainActivity extends AppCompatActivity {
             gLp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
             gLp.width = 0;
             gLp.setMargins(R20UiFactory.dp(this, 2), R20UiFactory.dp(this, 2),
-                R20UiFactory.dp(this, 2), R20UiFactory.dp(this, 2));
+                    R20UiFactory.dp(this, 2), R20UiFactory.dp(this, 2));
             slotsGrid.addView(cell, gLp);
         }
         slotsBox.addView(slotsGrid);
@@ -1107,13 +1139,13 @@ public class MainActivity extends AppCompatActivity {
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setBackgroundColor(R20UiFactory.COLOR_BG_DARK);
         nav.setPadding(R20UiFactory.dp(this, 4), R20UiFactory.dp(this, 6),
-            R20UiFactory.dp(this, 4), R20UiFactory.dp(this, 6));
+                R20UiFactory.dp(this, 4), R20UiFactory.dp(this, 6));
 
         String[][] tabs = {
-            {"stats", "📊\nStats"},
-            {"combat", "⚔️\nCombat"},
-            {"traits", "📜\nBio & Traits"},
-            {"spells", "✨\nGrimoire"}
+                {"stats", "📊\nStats"},
+                {"combat", "⚔️\nCombat"},
+                {"traits", "📜\nBio & Traits"},
+                {"spells", "✨\nGrimoire"}
         };
         for (String[] t : tabs) {
             final String key = t[0];
@@ -1150,8 +1182,8 @@ public class MainActivity extends AppCompatActivity {
             boolean active = entry.getKey().equals(tab);
             Button b = entry.getValue();
             b.setBackground(R20UiFactory.roundedBox(this,
-                active ? R20UiFactory.COLOR_HEADER_DARK : Color.TRANSPARENT,
-                active ? 0xFF3F3F46 : Color.TRANSPARENT, active ? 1 : 0, 8));
+                    active ? R20UiFactory.COLOR_HEADER_DARK : Color.TRANSPARENT,
+                    active ? 0xFF3F3F46 : Color.TRANSPARENT, active ? 1 : 0, 8));
             b.setTextColor(active ? 0xFFF87171 : 0xFFA1A1AA);
         }
     }
@@ -1271,8 +1303,8 @@ public class MainActivity extends AppCompatActivity {
     private void updateInspirationButton() {
         boolean active = currentCharacter != null && currentCharacter.inspiration;
         btnInspiration.setBackground(R20UiFactory.roundedBox(this,
-            active ? 0xFFFBBF24 : 0xFFF4F4F5,
-            active ? 0xFFD97706 : 0xFFA1A1AA, 2, 999));
+                active ? 0xFFFBBF24 : 0xFFF4F4F5,
+                active ? 0xFFD97706 : 0xFFA1A1AA, 2, 999));
         btnInspiration.setTextColor(active ? 0xFF18181B : 0xFFA1A1AA);
     }
 
@@ -1294,7 +1326,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateHpBar() {
         int pct = currentCharacter.hpMax > 0
-            ? Math.max(0, Math.min(100, (currentCharacter.hpCurrent * 100) / currentCharacter.hpMax)) : 0;
+                ? Math.max(0, Math.min(100, (currentCharacter.hpCurrent * 100) / currentCharacter.hpMax)) : 0;
         hpProgressBar.setProgress(pct);
     }
 
@@ -1385,10 +1417,10 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(R20UiFactory.dp(this, 8), R20UiFactory.dp(this, 6),
-                R20UiFactory.dp(this, 8), R20UiFactory.dp(this, 6));
+                    R20UiFactory.dp(this, 8), R20UiFactory.dp(this, 6));
             card.setBackground(R20UiFactory.roundedBox(this, 0xFFFAFAFA, R20UiFactory.COLOR_BORDER_LIGHT, 1, 8));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.bottomMargin = R20UiFactory.dp(this, 6);
 
             LinearLayout top = new LinearLayout(this);
@@ -1418,9 +1450,9 @@ public class MainActivity extends AppCompatActivity {
             card.addView(top);
 
             EditText descEd = R20UiFactory.createR20Input(this, "Description",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE, isEditMode, s -> {
-                    f.desc = s; persistCurrentCharacter();
-                });
+                    InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE, isEditMode, s -> {
+                        f.desc = s; persistCurrentCharacter();
+                    });
             descEd.setText(f.desc);
             descEd.setTextSize(11.5f);
             card.addView(descEd);
@@ -1437,10 +1469,10 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(R20UiFactory.dp(this, 8), R20UiFactory.dp(this, 6),
-                R20UiFactory.dp(this, 8), R20UiFactory.dp(this, 6));
+                    R20UiFactory.dp(this, 8), R20UiFactory.dp(this, 6));
             card.setBackground(R20UiFactory.roundedBox(this, 0xFFFAFAFA, R20UiFactory.COLOR_BORDER_LIGHT, 1, 8));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.bottomMargin = R20UiFactory.dp(this, 6);
 
             LinearLayout top = new LinearLayout(this);
@@ -1484,7 +1516,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void rollSkill(String skKey, String skLabel, String abKey) {
         int mod = CharacterSheet.getAbilityMod(currentCharacter.getAbility(abKey))
-            + currentCharacter.getSkillRank(skKey) * CharacterSheet.getProficiencyBonus(currentCharacter.level);
+                + currentCharacter.getSkillRank(skKey) * CharacterSheet.getProficiencyBonus(currentCharacter.level);
         diceTray.rollD20WithMod(skLabel, mod);
     }
 
@@ -1512,38 +1544,138 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void performLongRest() {
+        if (currentCharacter == null) return;
+
+        currentCharacter.hpCurrent = currentCharacter.hpMax;
+        currentCharacter.hitDiceCurrent = currentCharacter.hitDiceTotal;
+        Arrays.fill(currentCharacter.deathSuccess, false);
+        Arrays.fill(currentCharacter.deathFail, false);
+        Arrays.fill(currentCharacter.spellSlotsUsed, 0);
+        loadCharacterIntoUI(currentCharacter);
+
+        if (currentCharacter.level >= 20) {
+            Toast.makeText(this, "Repos long terminé ! (Niveau max 20 atteint)", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        int currentXp = 0;
+        try {
+            currentXp = Integer.parseInt(currentCharacter.xp.replaceAll("\\D", ""));
+        } catch (NumberFormatException ignored) {}
+
+        int xpNeededForNext = CharacterSheet.XP_TABLE[currentCharacter.level + 1];
+        boolean hasEnoughXp = currentXp >= xpNeededForNext;
+
+        String message = hasEnoughXp
+                ? "Repos long terminé ! Vous avez atteint " + currentXp + " / " + xpNeededForNext
+                + " XP : voulez-vous monter au niveau " + (currentCharacter.level + 1) + " maintenant ?"
+                : "Repos long terminé ! (XP actuel : " + currentXp + " / " + xpNeededForNext
+                + " XP pour le niveau " + (currentCharacter.level + 1) + "). Voulez-vous effectuer une montée de niveau durant ce repos long ?";
+
+        new AlertDialog.Builder(this)
+                .setTitle("🏕️ Repos Long — Montée de niveau")
+                .setMessage(message)
+                .setPositiveButton("Monter de niveau", (dialog, which) ->
+                        new LevelUpDialog(this, currentCharacter, compendiumBundle,
+                                () -> loadCharacterIntoUI(currentCharacter)).show()
+                )
+                .setNegativeButton("Pas maintenant", null)
+                .show();
+    }
+
+    private void showCompendiumDialog() {
+        List<String> classes = compendiumBundle != null && !compendiumBundle.classNames.isEmpty()
+                ? compendiumBundle.classNames
+                : Dnd5eCompendium.getAllClassNames();
+        String[] classArr = classes.toArray(new String[0]);
+
+        new AlertDialog.Builder(this)
+                .setTitle("📚 Base de connaissances D&D 5e")
+                .setItems(classArr, (dialog, index) -> {
+                    String chosen = classArr[index];
+                    new AlertDialog.Builder(this)
+                            .setTitle(chosen + " — Règles & Progression")
+                            .setMessage(Dnd5eCompendium.buildCompendiumSummary(chosen))
+                            .setPositiveButton("Fermer", null)
+                            .setNeutralButton("Appliquer cette classe", (d2, w2) -> {
+                                currentCharacter.clazz = chosen;
+                                Dnd5eCompendium.ClassDefinition def = Dnd5eCompendium.getClassDef(chosen);
+                                if (def != null) {
+                                    currentCharacter.hitDiceTotal = currentCharacter.level + "d" + def.hitDieSides;
+                                    currentCharacter.spellAbility = def.spellAbility;
+                                    int[] slots = Dnd5eCompendium.getSpellSlotsForClass(chosen, currentCharacter.level);
+                                    for (int i = 0; i < 9; i++) currentCharacter.spellSlotsMax[i] = slots[i];
+                                }
+                                loadCharacterIntoUI(currentCharacter);
+                            })
+                            .show();
+                })
+                .show();
+    }
+
     private void showQuickActionsDialog() {
         String[] options = {
-            "🔮 Charger Esy Allah Lekalbar (PDF)",
-            "⚔️ Charger Zurvek Voidcarve (PDF)",
-            "✨ Charger Maelor (PDF)",
-            "📄 Nouvelle fiche vierge",
-            "💾 Exporter la fiche en JSON",
-            "☕ Repos Court",
-            "🏕️ Repos Long"
+                "📚 Compendium D&D 5e (Classes & Capacités)",
+                "🌐 Synchroniser Open5e (Classes, Races & Sorts)",
+                "🔮 Charger Esy Allah Lekalbar (PDF)",
+                "⚔️ Charger Zurvek Voidcarve (PDF)",
+                "✨ Charger Maelor (PDF)",
+                "📄 Nouvelle fiche vierge",
+                "💾 Exporter la fiche en JSON",
+                "☕ Repos Court",
+                "🏕️ Repos Long (avec Montée de niveau)"
         };
         new AlertDialog.Builder(this)
-            .setTitle("Actions VTT Vault")
-            .setItems(options, (d, which) -> {
-                switch (which) {
-                    case 0: loadCharacterIntoUI(CharacterSheet.createEsyPreset()); break;
-                    case 1: loadCharacterIntoUI(CharacterSheet.createZurvekPreset()); break;
-                    case 2: loadCharacterIntoUI(CharacterSheet.createMaelorPreset()); break;
-                    case 3: loadCharacterIntoUI(new CharacterSheet("char_" + System.currentTimeMillis())); break;
-                    case 4: triggerExportPicker(); break;
-                    case 5: Toast.makeText(this, "Repos court : dépensez vos dés de vie.", Toast.LENGTH_SHORT).show(); break;
-                    case 6:
-                        currentCharacter.hpCurrent = currentCharacter.hpMax;
-                        currentCharacter.hitDiceCurrent = currentCharacter.hitDiceTotal;
-                        Arrays.fill(currentCharacter.deathSuccess, false);
-                        Arrays.fill(currentCharacter.deathFail, false);
-                        Arrays.fill(currentCharacter.spellSlotsUsed, 0);
-                        loadCharacterIntoUI(currentCharacter);
-                        Toast.makeText(this, "Repos long terminé !", Toast.LENGTH_SHORT).show();
-                        break;
-                }
-            })
-            .show();
+                .setTitle("Actions VTT Vault")
+                .setItems(options, (d, which) -> {
+                    switch (which) {
+                        case 0:
+                            showCompendiumDialog();
+                            break;
+                        case 1:
+                            OnlineCompendiumSync.syncFromOpen5e(this, new OnlineCompendiumSync.SyncCallback() {
+                                @Override
+                                public void onSuccess(OnlineCompendiumSync.CompendiumBundle bundle) {
+                                    compendiumBundle = bundle;
+                                    Toast.makeText(MainActivity.this,
+                                            "Synchronisé : " + bundle.classNames.size() + " classes, "
+                                                    + bundle.races.size() + " races, " + bundle.spells.size() + " sorts",
+                                            Toast.LENGTH_LONG).show();
+                                }
+
+                                @Override
+                                public void onError(String message) {
+                                    Toast.makeText(MainActivity.this,
+                                            "Sync impossible (" + message + ") — cache conservé",
+                                            Toast.LENGTH_SHORT).show();
+                                }
+                            });
+                            break;
+                        case 2:
+                            loadCharacterIntoUI(CharacterSheet.createEsyPreset());
+                            break;
+                        case 3:
+                            loadCharacterIntoUI(CharacterSheet.createZurvekPreset());
+                            break;
+                        case 4:
+                            loadCharacterIntoUI(CharacterSheet.createMaelorPreset());
+                            break;
+                        case 5:
+                            loadCharacterIntoUI(new CharacterSheet("char_" + System.currentTimeMillis()));
+                            break;
+                        case 6:
+                            triggerExportPicker();
+                            break;
+                        case 7:
+                            Toast.makeText(this, "Repos court : dépensez vos dés de vie.", Toast.LENGTH_SHORT).show();
+                            break;
+                        case 8:
+                            performLongRest();
+                            break;
+                    }
+                })
+                .show();
     }
 
     private void triggerImportPicker() {
@@ -1597,15 +1729,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void exportCharacterToUri(Uri uri) {
-        try {
-            String json = currentCharacter.toJson().toString(2);
-            writeTextToUri(uri, json);
-        } catch (JSONException e) {
-            Toast.makeText(this, "Erreur de conversion en JSON", Toast.LENGTH_SHORT).show();
-        }
-    }
-
     private void loadCharactersFromStorage() {
         savedCharacters.clear();
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
@@ -1619,9 +1742,9 @@ public class MainActivity extends AppCompatActivity {
             } catch (JSONException ignored) {}
         }
         List<CharacterSheet> presets = Arrays.asList(
-            CharacterSheet.createEsyPreset(),
-            CharacterSheet.createZurvekPreset(),
-            CharacterSheet.createMaelorPreset()
+                CharacterSheet.createEsyPreset(),
+                CharacterSheet.createZurvekPreset(),
+                CharacterSheet.createMaelorPreset()
         );
         for (CharacterSheet p : presets) {
             boolean exists = false;
@@ -1650,9 +1773,9 @@ public class MainActivity extends AppCompatActivity {
         JSONArray arr = new JSONArray();
         for (CharacterSheet c : savedCharacters) arr.put(c.toJson());
         getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
-            .putString(KEY_CHARS, arr.toString())
-            .putString(KEY_ACTIVE, currentCharacter.id)
-            .apply();
+                .putString(KEY_CHARS, arr.toString())
+                .putString(KEY_ACTIVE, currentCharacter.id)
+                .apply();
     }
 
     private void refreshSpinner() {
@@ -1664,7 +1787,7 @@ public class MainActivity extends AppCompatActivity {
             if (currentCharacter != null && c.id.equals(currentCharacter.id)) sel = i;
         }
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-            android.R.layout.simple_spinner_dropdown_item, labels);
+                android.R.layout.simple_spinner_dropdown_item, labels);
         spinnerCharacters.setAdapter(adapter);
         if (!labels.isEmpty()) spinnerCharacters.setSelection(sel, false);
     }
